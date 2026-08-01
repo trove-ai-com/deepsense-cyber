@@ -1,0 +1,5367 @@
+/* ==========================================================================
+   DeepSense Reasoning Agent — console UI
+   Built on the shared DeepSense design system (see styles/tokens.css and
+   deepsense-core-engine's DESIGN_SYSTEM.md). Light is the default plane; the
+   "operator console" dark plane activates on <html data-theme="dark"> and is a
+   neutral-ramp inversion driven entirely by the tokens below, so component
+   rules that reference the tokens re-theme without being touched.
+
+   Principles this file is accountable to:
+     · Instrument, not dashboard — hairline rules, restrained elevation
+     · Restrained palette — teal is the accent; severity/stage carry the rest
+     · Evidence is visible — data set in mono, state never colour-alone
+   ========================================================================== */
+
+@import "./styles/tokens.css";
+
+:root {
+  /* ---- Type — the DeepSense stack (§4/§8.1) --------------------------
+     Archivo (display, condensed via its width axis) for headlines and the
+     wordmark; Instrument Sans for UI text; Spline Sans Mono for every measured
+     value and micro-label. */
+  --ds-font-display: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
+  --ds-font-sans: "Instrument Sans Variable", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --ds-font-mono: "Spline Sans Mono Variable", "SF Mono", Menlo, Consolas, monospace;
+  --ds-stretch-display: 88%;
+  --ds-stretch-readout: 104%;
+
+  /* ---- Console-band display/readout type scale (px) -----------------
+     The reasoning hero band reads at the same sizes as the ingestion
+     console's cockpit, so it borrows that px scale rather than the rem UI
+     scale below. Kept minimal — only what the band consumes. */
+  --fs-display: 40px;   --lh-display: 44px;
+  --fs-h2: 24px;        --lh-h2: 30px;
+  --fs-body-sm: 13px;   --lh-body-sm: 19px;
+  --fs-eyebrow: 11px;   --lh-eyebrow: 15px;
+
+  /* ---- Space (§5) — 4px base ---------------------------------------- */
+  --sp-1: 4px;   --sp-2: 8px;   --sp-3: 12px;  --sp-4: 16px;
+  --sp-6: 24px;  --sp-8: 32px;  --sp-12: 48px; --sp-16: 64px;
+
+  /* ---- Radius + elevation ------------------------------------------- */
+  --ds-radius-sm: 4px;
+  --ds-radius-md: 6px;
+  --ds-radius-lg: 14px;
+  --ds-hairline: 1px solid var(--ds-gray-200);
+  --ds-focus-ring: 0 0 0 3px rgba(15, 110, 86, 0.16);
+
+  /* ---- Surface strategy (light plane) ---------------------------------
+     White is the field; the warm cream (--ds-gray-100) is demoted to recessed
+     material — code wells, table headers, nested cards. tokens.css redefines
+     --ds-field/-panel/-recessed for the dark plane, so the legacy surface
+     aliases below follow the theme automatically. */
+  --ds-field: var(--ds-white);
+  --ds-recessed: var(--ds-gray-100);
+  --ds-panel: var(--ds-white);
+
+  /* ---- Ink chrome (header/footer live here in both themes) ----------- */
+  --ds-on-ink: #FFFFFF;
+  --ds-on-ink-muted: rgba(255, 255, 255, 0.62);
+  --ds-on-ink-faint: rgba(255, 255, 255, 0.55);
+  --ds-ink-line: rgba(127, 195, 172, 0.2);
+  --ds-ink-line-strong: rgba(127, 195, 172, 0.34);
+  --ds-ink-fill: rgba(255, 255, 255, 0.06);
+
+  /* Console-band furniture. The band is an ink surface in BOTH themes (it's
+     chrome, never inverted), so these hold constant — no dark override.
+       · fill-accent  — a pressed/active tile, mint rather than white so it
+                        reads as selected not merely hovered
+       · scrim-*      — the readout tiers darken the band foot in two steps
+       · tick / graticule — the measured construction lines on the ink plane
+                        (tokens.css lifts --ds-graticule on the dark page)
+       · on-ink-*     — the §3.3 onDark severity hues, for state dots on ink */
+  --ds-ink-fill-accent: rgba(127, 195, 172, 0.12);
+  --ds-ink-scrim-soft: rgba(0, 0, 0, 0.07);
+  --ds-ink-scrim-strong: rgba(0, 0, 0, 0.14);
+  --ds-tick-on-ink: rgba(127, 195, 172, 0.34);
+  --ds-graticule: rgba(127, 195, 172, 0.055);
+  --ds-on-ink-critical: #E8756B;
+  --ds-on-ink-high: #E09A5B;
+  --ds-on-ink-medium: #D4BC63;
+  --ds-on-ink-low: #7FC3AC;
+  --ds-on-ink-info: #9A9992;
+
+  /* ---- Teal washes (light; tokens.css overrides for the dark plane) --- */
+  --ds-teal-wash: rgba(15, 110, 86, 0.06);
+  --ds-teal-wash-strong: rgba(15, 110, 86, 0.11);
+  --ds-teal-line: rgba(15, 110, 86, 0.28);
+  --ds-teal-line-soft: rgba(15, 110, 86, 0.20);
+  --ds-muted-on-base: var(--ds-gray-700);
+  --ds-muted-on-white: var(--ds-gray-500);
+
+  /* ---- Theme-aware colour triples ------------------------------------
+     Component rules compose tinted washes/borders as rgba(var(--x-rgb), α).
+     Defining the triple once — and inverting it for the dark plane below —
+     re-themes every one of those washes without editing the component rule.
+     Each triple tracks its semantic colour token, noted alongside. */
+  --ds-teal-rgb:  15, 110, 86;    /* --accent (teal → mint on dark)             */
+  --ds-info-rgb:  29, 78, 216;    /* --info (process / linkage, stage-blue)     */
+  --ds-warn-rgb:  156, 108, 0;    /* --warning (caution / in-progress amber)    */
+  --ds-error-rgb: 143, 31, 31;    /* --error (contradiction / failure)          */
+  --ds-viz-rgb:   109, 40, 217;   /* --viz-purple (cyber identity, stage-violet) */
+  --ds-ink-rgb:   14, 42, 36;     /* --ds-ink (constant across themes)          */
+
+  /* ---- Semantic aliases (theme-aware via the severity/stage scales) --- */
+  --accent: var(--ds-teal);
+  --accent-hover: #0b563f;
+  --accent-ink: var(--ds-white);
+  --info: var(--ds-stage-profiler);
+  --success: var(--ds-severity-low);
+  --error: var(--ds-severity-critical);
+  --warning: var(--ds-status-partial);
+  --danger: var(--ds-severity-critical);
+  --warn: var(--ds-status-partial);
+  --high: var(--ds-severity-high);
+  --queued: var(--ds-gray-500);
+  --viz-purple: var(--ds-stage-source);
+  --viz-teal: var(--ds-stage-dataframes);
+
+  /* ---- Legacy surface / text aliases (component markup predates the design
+     system; aliasing re-themes it in place) --------------------------- */
+  --bg: var(--ds-field);
+  --bg-band: var(--ds-recessed);
+  --surface: var(--ds-panel);
+  --surface-2: var(--ds-recessed);
+  --surface-3: var(--ds-gray-200);
+  --border: var(--ds-gray-200);
+  --border-soft: var(--ds-gray-200);
+  --border-strong: var(--ds-edge-strong);
+  --text: var(--ds-ink);
+  --text-muted: var(--ds-gray-500);
+  --text-subtle: var(--ds-gray-500);
+
+  /* ---- Composite surfaces referenced by name throughout -------------- */
+  --panel-glass: var(--ds-panel);
+  --code-bg: var(--ds-recessed);
+  --hero-bg: var(--ds-recessed);
+  --wash-rgb: 14, 42, 36;         /* neutral wash on the light plane (ink)      */
+
+  /* Reasoning hero band — the page's single ink anchor. */
+  --reasoning-hero-bg: var(--ds-ink);
+  --reasoning-hero-border: var(--ds-ink-line);
+  --reasoning-hero-glow: none;
+
+  /* ---- Reasoning type scale + fonts + elevation --------------------- */
+  --fs-xs: 0.68rem;
+  --fs-sm: 0.75rem;
+  --fs-md: 0.82rem;
+  --fs-lg: 0.9rem;
+  --radius: var(--ds-radius-md);
+  --shadow: 0 18px 48px rgba(14, 42, 36, 0.12);
+  --font-mono: var(--ds-font-mono);
+  --font-sans: var(--ds-font-sans);
+
+  /* ---- Wash alphas -----------------------------------------------------
+     Neutral washes are composed as rgba(var(--wash-rgb), α). The α was inlined
+     per rule, which meant the dark plane inherited light-plane values that
+     composite to 1.10–1.11:1 on #163E34 — i.e. every nested-card lift and every
+     hover state in the reasoning UI was a no-op on dark.
+
+     Light values reproduce the literals they replace (see the two accepted
+     sub-perceptual collapses noted below). Dark values are bounded from ABOVE,
+     not below: a neutral wash on --ds-panel cannot exceed α 0.08 without pushing
+     --text-muted under 4.5:1, because #205040 is the lightest surface that hue
+     holds AA on. a1/a2/a4 all carry --text-muted, so they sit at that cap and
+     necessarily converge there — the headroom for a tiered neutral wash simply
+     does not exist on this plane. a3 is the only tier with room, because its two
+     consumers carry no text (the meter track) or sit on --ds-recessed (the
+     collapsible count chip), where the cap is higher.
+
+       --wash-a1  faint fill: leaf washes, row hover      1.25:1 on panel
+       --wash-a2  tile / tab-strip fill                   1.27:1
+       --wash-a3  meter track, count chip (on recessed)   1.76:1 on recessed
+       --wash-a4  neutral tag pill                        1.27:1
+       --tint-a   teal/info wash behind body text         1.26:1
+
+     Light collapses two literals: a1 covers 0.015/0.02/0.025/0.03 (Δ ≈ 1.3 RGB
+     on white) and a3 covers 0.06/0.08. Everything else resolves to its current
+     value by construction. */
+  --wash-a1: 0.02;
+  --wash-a2: 0.035;
+  --wash-a3: 0.06;
+  --wash-a4: 0.16;
+  --tint-a:  0.06;
+
+  /* ---- Reasoning-console depth ----------------------------------------
+     The same component renders at two different depths (a live trace sits in the
+     panel; a historical one sits inside a Collapsible), so these are named by
+     ROLE and re-pointed per plane rather than fixed per class. Light values are
+     exactly what those rules resolve to today, so the light plane is unmoved;
+     dark alternates the only two fills that have headroom.
+
+       role      light (unchanged)   dark
+       well      teal wash           --surface-2   1.42:1 vs the panel
+       card      --surface-2         --ds-panel    1.42:1 vs the well
+       substep   teal wash           --surface-2   1.42:1 vs the card
+       leaf      teal wash           white α .075  1.24:1 — a wash, not a card */
+  --reasoning-well: var(--ds-teal-wash);
+  --reasoning-card: var(--surface-2);
+  --reasoning-substep: var(--ds-teal-wash);
+  --reasoning-leaf-wash: var(--ds-teal-wash);
+
+  /* Panel elevation. Light keeps its soft drop shadow; dark cannot use one (a
+     near-black shadow on a near-black field renders nothing) and the *inverted*
+     --wash-rgb made this resolve to rgba(255,255,255,0.06), so every reasoning
+     panel emitted a faint white bloom. Dark gets the inset lift instead. */
+  --ds-elevation-panel: 0 8px 22px rgba(var(--wash-rgb), 0.06);
+
+  /* Skipped/pending step cards. Opacity fades a card TOWARD its background, and
+     on the dark plane the card only has 1.42:1 to give: 0.7 spends most of it
+     (1.27:1 against the trace well the card sits in) and the card stops reading
+     as a card. 0.85 keeps 1.34:1 while still reading as dimmed. */
+  --reasoning-dim: 0.7;
+}
+
+/* Operator console (dark plane). tokens.css already inverts the neutral ramp,
+   the teal washes, the severity/stage scales and --text/--accent/--accent-hover;
+   here we only flip the locally-defined colour triples, the neutral wash, and
+   the elevation shadow. */
+:root[data-theme="dark"] {
+  --ds-teal-rgb:  127, 195, 172;
+  --ds-info-rgb:  125, 211, 252;
+  --ds-warn-rgb:  232, 184, 77;
+  --ds-error-rgb: 255, 147, 138;  /* tracks the lifted --ds-severity-critical */
+  --ds-viz-rgb:   196, 181, 253;
+  --wash-rgb:     255, 255, 255;
+  --shadow: 0 18px 48px rgba(3, 8, 6, 0.5);
+
+  /* Bounded from above by --text-muted's #205040 ceiling — see the light block. */
+  --wash-a1: 0.075;
+  --wash-a2: 0.08;
+  --wash-a3: 0.18;
+  --wash-a4: 0.08;
+  --tint-a:  0.12;
+
+  --reasoning-well: var(--surface-2);
+  --reasoning-card: var(--ds-panel);
+  --reasoning-substep: var(--surface-2);
+  --reasoning-leaf-wash: rgba(var(--wash-rgb), var(--wash-a1));
+
+  --ds-elevation-panel: var(--ds-edge-lift);
+  --reasoning-dim: 0.85;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--ds-field);
+  color: var(--text);
+  font-family: var(--ds-font-sans);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--ds-teal-wash-strong);
+  color: var(--text);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ds-teal);
+  outline-offset: 2px;
+}
+
+/* Display face on the headline tier; mono micro-labels on eyebrows and section
+   titles — the DeepSense instrument-panel voice (§4). Dense UI stays on the
+   Instrument Sans workhorse, which is itself the design-system UI face. */
+.section-heading h2,
+.form-heading h2 {
+  font-family: var(--ds-font-display);
+  font-stretch: var(--ds-stretch-display);
+}
+
+.eyebrow,
+.panel-header h3,
+.pipeline-progress h3,
+.data-preview h3 {
+  font-family: var(--ds-font-mono);
+  font-weight: 500;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.app-main {
+  flex: 1;
+  width: min(1680px, 100%);
+  margin: 0 auto;
+  padding: var(--sp-8) var(--sp-6) var(--sp-12);
+}
+
+/* Chrome sits on the one ink surface the product owns, in both themes. */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--ds-ink);
+  border-bottom: 1px solid var(--ds-ink-line);
+}
+
+.app-header-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-6);
+  align-items: center;
+  width: min(1680px, 100%);
+  margin: 0 auto;
+  padding: var(--sp-3) var(--sp-6);
+}
+
+.brand-lockup,
+.header-actions,
+.app-title-group,
+.app-nav,
+.debug-open,
+.status-strip,
+.job-card-header,
+.job-card-footer,
+.panel-header,
+.detail-tabs,
+.table-toolbar,
+.table-filters {
+  display: flex;
+  align-items: center;
+}
+
+.brand-lockup {
+  gap: var(--sp-3);
+  min-width: 0;
+  justify-self: start;
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) 0;
+  background: none;
+  border: 0;
+  border-radius: var(--ds-radius-sm);
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: block;
+  width: auto;
+  height: 34px;
+  flex: 0 0 auto;
+}
+
+/* On ink the wordmark reverses: DEEP in white, SENSE in mint (§2.6, §4). */
+.brand-wordmark {
+  color: var(--ds-on-ink);
+  font-family: var(--ds-font-display);
+  font-stretch: var(--ds-stretch-display);
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.brand-wordmark b {
+  color: var(--ds-mint);
+  font-weight: 700;
+}
+
+.brand-product {
+  padding-left: var(--sp-3);
+  border-left: 1px solid var(--ds-ink-line);
+  color: var(--ds-on-ink-muted);
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.app-header h1,
+.dashboard-hero h2,
+.job-detail-header h2,
+.form-heading h2,
+.section-heading h2 {
+  margin: 0;
+  letter-spacing: 0;
+}
+
+.app-header h1 {
+  color: #f7faf6;
+  font-size: clamp(1.15rem, 1.65vw, 1.58rem);
+  line-height: 1;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.header-actions {
+  justify-self: end;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.app-nav {
+  gap: var(--sp-1);
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+/* Ink header nav: mint underline tabs matching the DeepSense console. Scoped
+   under .app-header so it overrides the generic pill treatment below (which
+   still styles the in-page .detail-tabs / .tab / .column-toggles). */
+.app-header .app-nav a,
+.app-header .app-nav button {
+  position: relative;
+  min-width: 0;
+  padding: var(--sp-3) var(--sp-3);
+  color: var(--ds-on-ink-muted);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  text-decoration: none;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  transition: color 120ms ease;
+}
+
+.app-header .app-nav a::after,
+.app-header .app-nav button::after {
+  position: absolute;
+  right: var(--sp-3);
+  bottom: 0;
+  left: var(--sp-3);
+  height: 2px;
+  content: "";
+  background: var(--ds-mint);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 160ms ease;
+}
+
+.app-header .app-nav a:hover,
+.app-header .app-nav a.active,
+.app-header .app-nav button:hover,
+.app-header .app-nav button.active {
+  color: var(--ds-on-ink);
+  background: none;
+  border-color: transparent;
+}
+
+.app-header .app-nav a.active::after,
+.app-header .app-nav button.active::after {
+  transform: scaleX(1);
+}
+
+.app-header :focus-visible {
+  outline-color: var(--ds-mint);
+}
+
+.app-nav button,
+.app-nav a,
+.detail-tabs button,
+.tab,
+.column-toggles button {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 6px;
+}
+
+.app-nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.app-nav button,
+.app-nav a {
+  min-width: 88px;
+  padding: 0.5rem 0.7rem;
+}
+
+.app-nav button.active,
+.app-nav a.active,
+.detail-tabs button.active,
+.tab.active,
+.column-toggles button.active {
+  color: var(--text);
+  /* --surface-3 is --ds-gray-200, which is a BORDER value; on dark it is #3A5E50
+     and --text-muted only reaches 3.55:1 on it. Both replacements resolve to
+     --ds-gray-200 on light, so this is a dark-only correction. */
+  background: var(--ds-surface-active);
+  border-color: var(--ds-edge-strong);
+}
+
+.debug-open {
+  justify-content: flex-end;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.debug-open input,
+.job-form input,
+.job-form select,
+.job-form textarea,
+.panel textarea,
+.table-filter,
+.table-toolbar select,
+.reasoning-run-config select {
+  width: 100%;
+  min-height: 42px;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.55rem 0.7rem;
+  outline: none;
+}
+
+.debug-open input:focus,
+.job-form input:focus,
+.job-form select:focus,
+.job-form textarea:focus,
+.panel textarea:focus,
+.table-filter:focus,
+.table-toolbar select:focus,
+.reasoning-run-config select:focus {
+  border-color: var(--accent);
+  /* Was an inline `0 0 0 3px rgba(var(--ds-teal-rgb), 0.16)`, which is byte-for-byte
+     what --ds-focus-ring resolves to on light — but it bypassed the dark plane's
+     override, so form focus stayed at 1.4:1 there. */
+  box-shadow: var(--ds-focus-ring);
+}
+
+.debug-open button,
+.button-row button,
+.panel button,
+.summary-panel button,
+.artifact-viewer-header a {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: var(--radius);
+  padding: 0.54rem 0.8rem;
+  text-decoration: none;
+}
+
+.debug-open button:disabled,
+.job-form button:disabled,
+.button-row button:disabled,
+.panel button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dashboard {
+  display: grid;
+  gap: 1rem;
+}
+
+.dashboard-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(420px, 0.8fr);
+  gap: 1rem;
+  align-items: stretch;
+  padding: 1.25rem;
+  background: var(--hero-bg);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.dashboard-hero h2 {
+  max-width: 780px;
+  font-size: clamp(1.45rem, 3vw, 2.35rem);
+  line-height: 1.08;
+  font-weight: 700;
+}
+
+.eyebrow {
+  margin: 0 0 0.35rem;
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.status-strip {
+  justify-content: stretch;
+  gap: 0.65rem;
+}
+
+.status-tile {
+  flex: 1;
+  min-width: 0;
+  padding: 0.85rem;
+  background: rgba(var(--wash-rgb), var(--wash-a2));
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+}
+
+.status-tile strong,
+.metric-grid strong,
+.cockpit-metrics strong {
+  display: block;
+  color: var(--text);
+}
+
+.status-tile strong {
+  font-size: 1.55rem;
+  line-height: 1;
+}
+
+.status-tile span,
+.cockpit-metrics span,
+.metric-grid span {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.status-tile.running { border-color: rgba(var(--ds-info-rgb), 0.42); }
+.status-tile.paused { border-color: rgba(var(--ds-warn-rgb), 0.42); }
+.status-tile.failed { border-color: rgba(var(--ds-error-rgb), 0.42); }
+.status-tile.completed { border-color: rgba(var(--ds-teal-rgb), 0.42); }
+.status-tile.partial { border-color: rgba(var(--ds-warn-rgb), 0.42); }
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(320px, 0.7fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.job-form,
+.attention-panel,
+.panel,
+.pipeline-progress,
+.data-preview,
+.job-meta,
+.summary-panel {
+  background: var(--panel-glass);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+}
+
+.job-form,
+.attention-panel,
+.panel,
+.pipeline-progress,
+.data-preview,
+.summary-panel {
+  padding: 1rem;
+}
+
+.panel-review-active {
+  background: var(--ds-wash-partial);
+  border-color: var(--ds-status-partial);
+}
+
+.panel-review-active .panel-header h3 {
+  color: var(--ds-status-partial);
+}
+
+.panel-review-active p,
+.panel-review-active .badge {
+  color: var(--text);
+}
+
+.panel-review-active textarea {
+  background: var(--ds-recessed);
+  border-color: var(--ds-status-partial);
+  color: var(--text);
+}
+
+.panel-review-active .button-row button {
+  background: var(--ds-status-partial);
+  border-color: var(--ds-status-partial);
+  color: var(--ds-white);
+}
+
+.clarifier-draft {
+  margin-bottom: 0.9rem;
+  padding: 0.7rem 0.85rem;
+  background: var(--ds-wash-partial);
+  border: 1px solid var(--ds-status-partial);
+  border-radius: var(--radius);
+}
+
+.clarifier-draft h4 {
+  margin: 0 0 0.4rem;
+  color: var(--ds-status-partial);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.clarifier-draft pre {
+  margin: 0;
+  color: var(--text);
+  font-family: inherit;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.panel-review-active .button-row button:hover:not(:disabled) {
+  border-color: var(--ds-status-partial);
+}
+
+.form-heading,
+.section-heading {
+  margin-bottom: 1rem;
+}
+
+.form-heading h2,
+.section-heading h2 {
+  font-size: 1.08rem;
+}
+
+.job-form label {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 650;
+  margin-bottom: 0.8rem;
+}
+
+.job-form input,
+.job-form select,
+.job-form textarea,
+.table-filter,
+.table-toolbar select {
+  margin-top: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.field-hint {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  margin: -0.5rem 0 0.9rem;
+}
+
+.checkbox-label {
+  display: flex !important;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--text);
+}
+
+.checkbox-label input {
+  width: auto;
+  min-height: auto;
+  margin: 0;
+}
+
+.primary-action,
+.job-form button {
+  min-height: 44px;
+  width: 100%;
+  margin-top: 0.35rem;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 800;
+}
+
+.primary-action:hover:not(:disabled),
+.job-form button:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.attention-list,
+.job-cards,
+.stage-list,
+.template-list,
+.stage-substeps {
+  display: flex;
+  flex-direction: column;
+}
+
+.attention-list,
+.job-cards {
+  gap: 0.65rem;
+}
+
+.attention-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.75rem;
+  color: var(--text);
+  text-align: left;
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+}
+
+.attention-list code,
+.job-id,
+.job-full-id {
+  font-family: var(--font-mono);
+}
+
+.attention-list small {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--text-muted);
+}
+
+.job-list {
+  margin-top: 0.35rem;
+}
+
+.section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.job-card-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.4rem;
+}
+
+.job-card {
+  display: block;
+  flex: 1;
+  width: 100%;
+  padding: 0.95rem 1rem;
+  color: var(--text);
+  text-align: left;
+  background: var(--panel-glass);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  transition: border-color 0.15s, background 0.15s, transform 0.15s;
+}
+
+.job-card:hover {
+  border-color: rgba(var(--ds-teal-rgb), 0.62);
+  background: var(--surface);
+  transform: translateY(-1px);
+}
+
+.job-card-delete {
+  padding: 0.4rem 0.6rem;
+  align-self: center;
+  color: var(--text-muted);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  background: transparent;
+}
+
+.job-card-delete:hover {
+  color: var(--text);
+  border-color: rgba(220, 90, 90, 0.62);
+}
+
+.job-card-confirm {
+  display: flex;
+  gap: 0.3rem;
+  align-self: center;
+}
+
+.job-card-confirm button {
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-soft);
+}
+
+.job-card-header {
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.45rem;
+}
+
+.job-card-header small {
+  display: block;
+  margin-top: 0.12rem;
+  color: var(--text-subtle);
+}
+
+.job-id {
+  color: var(--accent);
+  font-size: 0.9rem;
+}
+
+.job-path {
+  margin: 0;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.job-card-footer {
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 0.65rem;
+  color: var(--text-subtle);
+  font-size: 0.78rem;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0.12rem 0.52rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.badge-success,
+.badge-completed {
+  color: var(--success);
+  background: rgba(var(--ds-teal-rgb), 0.13);
+}
+
+.badge-running {
+  color: var(--info);
+  background: rgba(var(--ds-info-rgb), 0.12);
+}
+
+.badge-error,
+.badge-failed {
+  color: var(--error);
+  background: rgba(var(--ds-error-rgb), 0.12);
+}
+
+.badge-paused {
+  color: var(--warning);
+  background: rgba(var(--ds-warn-rgb), 0.12);
+}
+
+.badge-partial {
+  color: var(--warning);
+  background: rgba(var(--ds-warn-rgb), 0.12);
+}
+
+.badge-pending,
+.badge-queued {
+  color: var(--queued);
+  background: rgba(164, 174, 184, 0.12);
+}
+
+.job-detail {
+  display: grid;
+  gap: 1rem;
+}
+
+.back-btn {
+  justify-self: start;
+  padding: 0.45rem 0.8rem;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.back-btn:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.job-cockpit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(520px, 1fr);
+  gap: 1rem;
+  align-items: stretch;
+  padding: 1rem;
+  background: var(--hero-bg);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.job-cockpit.status-failed {
+  border-color: rgba(var(--ds-error-rgb), 0.36);
+}
+
+.job-cockpit.status-paused {
+  border-color: rgba(var(--ds-warn-rgb), 0.36);
+}
+
+.job-detail-header {
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.job-detail-header h2 {
+  font-family: var(--font-mono);
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+.job-full-id {
+  margin: 0.35rem 0 0;
+  color: var(--text-subtle);
+  overflow-wrap: anywhere;
+}
+
+.cockpit-metrics,
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.cockpit-metrics div,
+.metric-grid div {
+  min-width: 0;
+  padding: 0.75rem;
+  background: rgba(var(--wash-rgb), var(--wash-a2));
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+}
+
+.cockpit-metrics strong {
+  margin-top: 0.25rem;
+  font-size: 0.92rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.job-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  color: var(--text-muted);
+  font-size: 0.83rem;
+}
+
+.error-banner {
+  padding: 0.85rem 1rem;
+  background: rgba(var(--ds-error-rgb), 0.1);
+  border: 1px solid rgba(var(--ds-error-rgb), 0.28);
+  border-radius: var(--radius);
+}
+
+.directive-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.directive-item {
+  padding: 0.6rem 0.75rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+}
+
+.directive-item-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.directive-priority,
+.directive-rule-type {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.directive-waiver {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.directive-waiver input {
+  flex: 1;
+}
+
+.detail-tabs {
+  gap: 0.45rem;
+  overflow-x: auto;
+  padding: 0.35rem;
+  background: rgba(var(--wash-rgb), var(--wash-a2));
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+}
+
+.detail-tabs button {
+  min-width: max-content;
+  padding: 0.55rem 0.8rem;
+}
+
+.job-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.38fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+/* Reasoning page's sidebar (entity context + conclusions) needs less width
+   than the main column's tables — give the main column more breathing room. */
+.reasoning-page .job-detail-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.3fr);
+}
+
+.panel-header {
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.panel-header h3,
+.pipeline-progress h3,
+.data-preview h3,
+.artifact-viewer-header h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.88rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.summary-panel p {
+  margin: 0 0 1rem;
+  color: var(--text-muted);
+}
+
+.summary-panel button:hover,
+.button-row button:hover:not(:disabled),
+.panel button:hover:not(:disabled),
+.debug-open button:hover:not(:disabled),
+.artifact-viewer-header a:hover {
+  border-color: var(--accent);
+}
+
+.panel textarea {
+  min-height: 132px;
+  resize: vertical;
+}
+
+.job-form textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.button-row {
+  display: flex;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+}
+
+.pipeline-progress {
+  margin-bottom: 1rem;
+}
+
+.stage-list {
+  gap: 0.45rem;
+}
+
+.stage-list-loop {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-soft);
+}
+
+.stage-list-loop h4 {
+  margin: 0 0 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.stage-item {
+  position: relative;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+}
+
+.stage-item::before {
+  position: absolute;
+  top: 0.8rem;
+  bottom: 0.8rem;
+  left: 1.33rem;
+  width: 1px;
+  content: "";
+  background: var(--border-soft);
+}
+
+.stage-item-header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 42px;
+  padding: 0.45rem 0.75rem;
+}
+
+.stage-item-header.clickable {
+  cursor: pointer;
+}
+
+.stage-expand-toggle {
+  width: 0.8rem;
+  color: var(--text-muted);
+  text-align: center;
+  font-size: 0.7rem;
+}
+
+.stage-icon {
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  flex: 0 0 auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  font-size: 0.76rem;
+  font-weight: 900;
+}
+
+.stage-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--info);
+  animation: stage-live-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes stage-live-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(1.4); }
+}
+
+.stage-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.stage-duration,
+.stage-attempt-badge {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+.stage-attempt-switcher {
+  --attempt-index: 0;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  isolation: isolate;
+}
+
+.stage-attempt-switcher::before {
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  content: "";
+  background: linear-gradient(90deg, transparent, rgba(var(--ds-info-rgb), 0.2), transparent);
+  border-radius: 999px;
+  opacity: 0;
+  transform: translateX(calc((var(--attempt-index) - 1) * 0.8rem));
+  transition: transform 180ms ease, opacity 180ms ease;
+}
+
+.stage-attempt-switcher:has(.stage-attempt-arrow:not(:disabled))::before {
+  opacity: 1;
+}
+
+.stage-attempt-badge {
+  padding: 0.1rem 0.35rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.stage-attempt-switcher.active .stage-attempt-badge {
+  color: #1a1000;
+  background: var(--warning);
+  border-color: var(--warning);
+}
+
+.stage-attempt-arrow {
+  display: grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  padding: 0;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1;
+}
+
+.stage-attempt-arrow:hover:not(:disabled) {
+  border-color: var(--info);
+}
+
+.stage-attempt-arrow:disabled {
+  color: var(--text-subtle);
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.stage-substeps {
+  gap: 0.4rem;
+  padding: 0.2rem 0.75rem 0.7rem 3.15rem;
+}
+
+.substep-thought {
+  color: var(--text);
+  background: rgba(var(--ds-teal-rgb), 0.09);
+  border-left: 2px solid var(--accent);
+  border-radius: 4px;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.8rem;
+  font-style: italic;
+}
+
+.substep-thought p {
+  margin: 0 0 0.5rem 0;
+}
+
+.substep-thought p:last-child {
+  margin-bottom: 0;
+}
+
+.substep-thought-details {
+  font-size: 0.8rem;
+}
+
+.substep-thought-details summary {
+  color: var(--text-muted);
+  font-style: italic;
+  cursor: pointer;
+}
+
+.substep-thought-details .substep-thought {
+  margin-top: 0.35rem;
+}
+
+.substep-tool,
+.substep-tool-details summary,
+.stage-error-details,
+.artifact-menuitem-meta {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.substep-tool-name {
+  font-family: var(--font-mono);
+}
+
+.substep-frame {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.substep-frame-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  font-size: 0.72rem;
+  line-height: 1;
+}
+
+.substep-frame-icon.frame-loading {
+  border: 2px solid rgba(125, 168, 255, 0.3);
+  border-top-color: var(--info);
+  border-radius: 50%;
+  animation: substep-frame-spin 0.7s linear infinite;
+}
+
+.substep-frame-icon.frame-success {
+  color: var(--success);
+}
+
+.substep-frame-icon.frame-failed {
+  color: var(--error);
+}
+
+@keyframes substep-frame-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.substep-frame-name {
+  font-family: var(--font-mono);
+}
+
+.substep-json,
+.stage-error-details pre,
+.template-detail pre,
+.artifact-content {
+  overflow: auto;
+  color: var(--text);
+  background: var(--code-bg);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+}
+
+.substep-json {
+  max-height: 220px;
+  padding: 0.55rem;
+  font-size: 0.72rem;
+}
+
+.stage-error-details {
+  margin: 0 0.75rem 0.7rem 3.15rem;
+}
+
+.stage-error-details pre {
+  max-height: 280px;
+  margin-top: 0.4rem;
+  padding: 0.65rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  border-color: rgba(var(--ds-error-rgb), 0.3);
+}
+
+.stage-running {
+  background: rgba(var(--ds-info-rgb), 0.08);
+  border-color: rgba(var(--ds-info-rgb), 0.16);
+}
+
+.stage-running .stage-icon { color: var(--info); border-color: rgba(var(--ds-info-rgb), 0.48); }
+.stage-done .stage-icon { color: var(--success); border-color: rgba(var(--ds-teal-rgb), 0.42); }
+.stage-failed { background: rgba(var(--ds-error-rgb), 0.08); border-color: rgba(var(--ds-error-rgb), 0.18); }
+.stage-failed .stage-icon { color: var(--error); border-color: rgba(var(--ds-error-rgb), 0.42); }
+.stage-skipped .stage-icon,
+.stage-pending .stage-icon { color: var(--text-subtle); opacity: 0.7; }
+
+.artifact-panel-v2 {
+  display: flex;
+  flex-direction: column;
+  min-height: clamp(540px, calc(100vh - 290px), 860px);
+  background: var(--panel-glass);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.artifact-tabstrip {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: 0.3rem;
+  padding: 0.6rem 0.6rem 0 0.6rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border-soft);
+  position: relative;
+  z-index: 5;
+}
+
+.artifact-tab-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.artifact-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.7rem 0.55rem;
+  margin-bottom: -1px;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-bottom-color: transparent;
+  border-radius: 6px 6px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.artifact-tab.active {
+  background: var(--panel-glass);
+}
+
+.artifact-tab.open {
+  background: var(--surface-2);
+}
+
+.artifact-tab-chip {
+  padding: 0.1rem 0.4rem;
+  border: 1px solid;
+  border-radius: 3px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.artifact-tab-subtitle,
+.artifact-tab-count {
+  opacity: 0.85;
+}
+
+.artifact-tab-badge {
+  padding: 0.08rem 0.35rem;
+  border-radius: 8px;
+  color: var(--accent-ink);
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.artifact-tab-chevron {
+  font-size: 0.6rem;
+  opacity: 0.7;
+  transition: transform 120ms;
+}
+
+.artifact-tab-chevron.open {
+  transform: rotate(180deg);
+}
+
+.artifact-dropdown {
+  position: fixed;
+  min-width: 240px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  padding: 0.25rem;
+  background: var(--surface);
+  border: 1px solid;
+  border-radius: 0 6px 6px 6px;
+  z-index: 1000;
+}
+
+.artifact-menuitem {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  color: var(--text);
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-left: 2px solid transparent;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+}
+
+.artifact-menuitem:hover:not(.active) {
+  background: var(--surface-2);
+}
+
+.artifact-menuitem-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.artifact-new-pulse {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  animation: artifact-pulse 1.6s ease-in-out infinite;
+}
+
+.artifact-new-placeholder {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+}
+
+@keyframes artifact-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.artifact-active-bar {
+  padding: 0.3rem 0.9rem;
+  border-bottom: 1px solid;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+}
+
+.artifact-viewer-v2 {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+.artifact-viewer-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.artifact-viewer-body {
+  min-height: 0;
+  overflow: auto;
+}
+
+.artifact-empty,
+.artifact-loading,
+.artifact-binary-note {
+  padding: 1rem;
+}
+
+.artifact-viewer-header p {
+  margin: 0.25rem 0 0;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  word-break: break-word;
+}
+
+.artifact-content {
+  min-height: 100%;
+  margin: 0;
+  padding: 1rem;
+  border: 0;
+  border-radius: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
+
+.template-layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.35fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.template-list {
+  gap: 0.5rem;
+}
+
+.template-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.4rem;
+}
+
+.template-row button:first-child {
+  flex: 1;
+}
+
+.template-list button {
+  padding: 0.65rem;
+  text-align: left;
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+}
+
+.template-row-archive {
+  padding: 0.4rem 0.6rem;
+  align-self: center;
+  color: var(--text-muted);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  background: transparent;
+}
+
+.template-row-confirm {
+  display: flex;
+  gap: 0.3rem;
+  align-self: center;
+}
+
+.template-row-confirm button {
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-soft);
+}
+
+.template-list button.active {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.template-list span,
+.template-list small {
+  display: block;
+}
+
+.template-list small {
+  color: var(--text-muted);
+}
+
+.template-detail pre {
+  max-height: 520px;
+  padding: 0.8rem;
+  font-size: 0.78rem;
+}
+
+.data-preview h3 {
+  margin: 0;
+}
+
+.entity-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.tab {
+  padding: 0.42rem 0.78rem;
+  background: var(--surface-2);
+  border-color: var(--border-soft);
+}
+
+.table-toolbar {
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.table-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.row-count {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.table-filters {
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.table-filter {
+  margin: 0;
+}
+
+.column-toggles {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding-bottom: 0.75rem;
+}
+
+.column-toggles button {
+  flex: 0 0 auto;
+  padding: 0.32rem 0.55rem;
+  background: var(--surface-2);
+  border-color: var(--border-soft);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+.table-container {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.table-scroll {
+  max-height: 72vh;
+  overflow: auto;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.55rem;
+  color: var(--text-muted);
+  text-align: left;
+  white-space: nowrap;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  text-transform: uppercase;
+}
+
+th:first-child,
+td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--surface);
+}
+
+td:first-child {
+  background: var(--surface);
+}
+
+th button {
+  width: 100%;
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  text-transform: inherit;
+}
+
+th small {
+  display: block;
+  color: var(--accent);
+  font-size: 0.66rem;
+  text-transform: none;
+}
+
+td {
+  padding: 0.45rem 0.55rem;
+  color: var(--text);
+  border-bottom: 1px solid var(--border-soft);
+  max-width: 420px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
+tr:hover td {
+  background: rgba(var(--ds-teal-rgb), 0.07);
+}
+
+.vision-cell {
+  max-width: 360px;
+  color: var(--accent);
+  white-space: pre-wrap;
+}
+
+.error {
+  margin: 0.5rem 0 0;
+  color: var(--error);
+  font-size: 0.86rem;
+}
+
+.muted {
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}
+
+.drift-warning {
+  color: var(--warning) !important;
+  font-weight: 800;
+}
+
+.follow-up-questions {
+  margin: 0.75rem 0 0;
+  padding-left: 1.25rem;
+  color: var(--text);
+  font-size: 0.86rem;
+}
+
+.review-workspace {
+  max-width: 860px;
+}
+
+@media (max-width: 980px) {
+  .app-header-inner,
+  .dashboard-hero,
+  .dashboard-grid,
+  .job-cockpit,
+  .job-detail-grid,
+  .template-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .app-header {
+    position: static;
+  }
+
+  .app-header-inner {
+    gap: 0.75rem;
+    padding-block: 0.85rem;
+  }
+
+  .brand-lockup {
+    justify-content: flex-start;
+  }
+
+  .header-actions {
+    justify-self: stretch;
+    justify-content: space-between;
+  }
+
+  .debug-open {
+    justify-content: stretch;
+  }
+
+  .cockpit-metrics,
+  .status-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: grid;
+  }
+
+  .artifact-tabstrip {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .app {
+    padding: 0.85rem;
+  }
+
+  .app-header {
+    margin-top: -0.85rem;
+    margin-bottom: 1rem;
+  }
+
+  .app-header-inner {
+    padding: 0.85rem clamp(1rem, 5vw, 1.35rem);
+  }
+
+  .brand-lockup,
+  .header-actions,
+  .section-heading,
+  .table-toolbar,
+  .table-filters,
+  .panel-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .brand-lockup {
+    gap: 0.65rem;
+    width: 100%;
+  }
+
+  .header-actions {
+    align-items: stretch;
+    gap: 0.65rem;
+    width: 100%;
+  }
+
+  .app-logo {
+    width: min(190px, 72vw);
+    max-height: none;
+  }
+
+  .app-title-group {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .app-header h1 {
+    font-size: clamp(1rem, 6vw, 1.28rem);
+    line-height: 1.18;
+    white-space: normal;
+  }
+
+  .app-nav,
+  .debug-open,
+  .form-grid,
+  .cockpit-metrics,
+  .metric-grid,
+  .status-strip {
+    width: 100%;
+    grid-template-columns: 1fr;
+  }
+
+  .debug-open {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .app-nav button,
+  .app-nav a {
+    flex: 1;
+  }
+
+  .dashboard-hero,
+  .job-cockpit {
+    padding: 1rem;
+  }
+
+  .job-path {
+    white-space: normal;
+  }
+
+  .artifact-panel-v2 {
+    min-height: 680px;
+  }
+}
+
+.overview-panel {
+  flex-shrink: 0;
+  padding: 0.7rem 0.9rem;
+  margin-bottom: 1rem;
+  background: var(--panel-glass);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+}
+
+.overview-panel.expanded {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.overview-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-subtle);
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  user-select: none;
+}
+
+.overview-panel.expanded .overview-panel-header {
+  margin-bottom: 0.6rem;
+}
+
+.overview-panel-filename {
+  opacity: 0.6;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.overview-caret {
+  font-size: 0.65rem;
+}
+
+.overview-markdown {
+  font-size: 0.82rem;
+}
+
+.overview-markdown h3,
+.overview-markdown h4,
+.overview-markdown h5 {
+  margin: 0.8rem 0 0.4rem;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.overview-markdown h3:first-child {
+  margin-top: 0;
+}
+
+.overview-markdown p {
+  margin: 0.25rem 0 0.5rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.overview-markdown ul {
+  margin: 0.25rem 0 0.5rem 1.25rem;
+  padding: 0;
+}
+
+.overview-markdown li {
+  margin-bottom: 0.2rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.overview-markdown ol.overview-list-ordered {
+  margin: 0.25rem 0 0.5rem 1.25rem;
+  padding: 0;
+}
+
+.overview-table-container {
+  max-width: 100%;
+  margin: 0.25rem 0 0.6rem;
+  overflow-x: auto;
+}
+
+.overview-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: inherit;
+}
+
+.overview-table th,
+.overview-table td {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--border-soft);
+  color: var(--text-muted);
+  text-align: left;
+  vertical-align: top;
+}
+
+.overview-table th {
+  color: var(--text);
+  background: var(--surface-2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.overview-inline-code {
+  padding: 0.05rem 0.3rem;
+  background: var(--surface-2);
+  border-radius: 3px;
+  color: var(--text);
+  font-size: 0.9em;
+}
+
+.overview-inline-strong {
+  color: var(--text);
+}
+
+/* Reasoning workspace — composed from the DeepSense primitives above. The
+   console stacks several panels, each holding nested cards, so it leans on the
+   recessed material (--surface-2) for nested surfaces and a hairline + soft
+   shadow to lift each panel off the field. Scoped to .reasoning-page; the
+   global DeepSense tokens carry the palette and the light/dark inversion. */
+/* The edge split is scoped here rather than to :root so the rest of the app
+   cannot regress on it. Card edges move from the 1.63:1 --ds-gray-200 hairline to
+   --ds-edge (2.22:1 on a panel); --border-soft follows --border because ~15 rules
+   in this section use it as a CARD EDGE, not as a divider, and stepping it back
+   would have weakened every one of them to 1.31:1. The genuine dividers are
+   pointed at --ds-edge-soft individually below.
+
+   --reasoning-wash is gone: it was applied at four unrelated depths, which is
+   precisely what made a container and its grandchild resolve to the same colour.
+   The two card-level consumers now take --reasoning-well / --reasoning-substep;
+   the two leaf-level ones take --reasoning-leaf-wash. */
+.reasoning-page {
+  gap: 0.85rem;
+  --border: var(--ds-edge);
+  --border-soft: var(--ds-edge);
+  --reasoning-panel-shadow: var(--ds-elevation-panel);
+}
+
+/* Each module reads as a raised plate: a hairline border + soft shadow lifts
+   it off the field instead of blending in. */
+.reasoning-page .panel {
+  border-color: var(--border);
+  box-shadow: var(--reasoning-panel-shadow);
+}
+
+.reasoning-intro {
+  max-width: 74ch;
+  margin-top: 0.45rem;
+  font-size: var(--fs-lg);
+  line-height: 1.55;
+}
+
+/* ==========================================================================
+   Console band — the reasoning page's single ink anchor.
+
+   Ported from the ingestion console's cockpit so the two products read as one
+   instrument: an ink surface carrying a measured graticule, corner
+   registration marks, the animated convergence mark, a live agent readout, and
+   a hairline-divided instrument foot. Everything here is scoped to
+   `.reasoning-band` so the ink treatment never touches the orphan light
+   `.status-tile` rules elsewhere in this file.
+   ========================================================================== */
+.reasoning-band {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 0.15rem;
+  padding: 0;
+  background: var(--ds-ink);
+  border: 0;
+  border-radius: var(--ds-radius-md);
+  box-shadow: var(--shadow);
+  background-image:
+    linear-gradient(to right, var(--ds-graticule) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--ds-graticule) 1px, transparent 1px);
+  background-size: var(--sp-8) var(--sp-8);
+}
+
+/* Registration marks: two corner L-brackets on the mark's own guide colour —
+   the detail a technical drawing uses to say "this frame is measured". */
+.reasoning-band::before,
+.reasoning-band::after {
+  position: absolute;
+  z-index: 1;
+  top: var(--sp-3);
+  width: 10px;
+  height: 10px;
+  content: "";
+  pointer-events: none;
+  border-top: 1px solid var(--ds-tick-on-ink);
+}
+.reasoning-band::before {
+  left: var(--sp-3);
+  border-left: 1px solid var(--ds-tick-on-ink);
+}
+.reasoning-band::after {
+  right: var(--sp-3);
+  border-right: 1px solid var(--ds-tick-on-ink);
+}
+
+.reasoning-band .console-band-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-8);
+  align-items: center;
+  padding: var(--sp-8);
+}
+
+.reasoning-band .hero-copy {
+  min-width: 0;
+}
+
+.reasoning-band .eyebrow {
+  margin: 0;
+  color: var(--ds-mint);
+  font-size: var(--fs-eyebrow);
+  line-height: var(--lh-eyebrow);
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+}
+
+/* The product's standing statement — display size, the page's title. */
+.reasoning-band h2 {
+  max-width: 30ch;
+  margin: var(--sp-3) 0 0;
+  color: var(--ds-on-ink);
+  font-family: var(--ds-font-display);
+  font-stretch: var(--ds-stretch-display);
+  font-size: var(--fs-display);
+  line-height: var(--lh-display);
+  font-weight: 500;
+  letter-spacing: -0.8px;
+}
+
+.reasoning-band .hero-sub {
+  max-width: 62ch;
+  margin: var(--sp-2) 0 0;
+  color: var(--ds-on-ink-muted);
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-body-sm);
+}
+
+/* §2.3: the guides variant is only legible at 96 px and above, so this is the
+   floor, not a preference. Plays its convergence sequence once on mount. */
+.reasoning-band .hero-mark {
+  display: block;
+  width: auto;
+  height: 112px;
+  flex: 0 0 auto;
+}
+
+/* --- Band readout: the live conclusion tier ------------------------------ */
+.reasoning-band .band-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-8);
+  border-top: 1px solid var(--ds-ink-line);
+  background: var(--ds-ink-scrim-soft);
+}
+
+.reasoning-band .band-readout-state {
+  min-width: 0;
+}
+
+.reasoning-band .band-readout-conclusion {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: 0;
+  color: var(--ds-on-ink);
+  font-family: var(--ds-font-display);
+  font-stretch: var(--ds-stretch-display);
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  font-weight: 500;
+  letter-spacing: -0.1px;
+}
+
+.reasoning-band .band-readout-conclusion .state-dot {
+  width: 9px;
+  height: 9px;
+}
+
+.reasoning-band .band-readout-detail {
+  margin: var(--sp-1) 0 0;
+  padding-left: calc(9px + var(--sp-3));
+  color: var(--ds-on-ink-muted);
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-body-sm);
+}
+
+.reasoning-band .band-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.reasoning-band .band-action {
+  min-height: 38px;
+  padding: var(--sp-2) var(--sp-4);
+  color: var(--ds-on-ink);
+  background: transparent;
+  border: 1px solid var(--ds-ink-line-strong);
+  border-radius: var(--ds-radius-sm);
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-body-sm);
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.reasoning-band .band-action:hover {
+  color: var(--text);
+  background: var(--ds-mint);
+  border-color: var(--ds-mint);
+}
+
+/* Mint fill rather than teal: teal is 2.46:1 on ink and would fail outright. */
+.reasoning-band .band-action-primary {
+  color: var(--text);
+  background: var(--ds-mint);
+  border-color: var(--ds-mint);
+}
+.reasoning-band .band-action-primary:hover {
+  background: var(--ds-on-ink);
+  border-color: var(--ds-on-ink);
+}
+
+/* --- Status readout: hairline-divided columns along the band's foot ------ */
+.reasoning-band .status-strip {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0;
+  margin: 0;
+  border-top: 1px solid var(--ds-ink-line);
+  background: var(--ds-ink-scrim-strong);
+}
+
+/* The readout's bezel: one fine scale along the top edge, stepped on the same
+   8px grid as the band's graticule so the two read as one drawing. */
+.reasoning-band .status-strip::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  height: 3px;
+  content: "";
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--ds-tick-on-ink) 0,
+    var(--ds-tick-on-ink) 1px,
+    transparent 1px,
+    transparent var(--sp-8)
+  );
+  pointer-events: none;
+}
+
+.reasoning-band .status-tile {
+  position: relative;
+  min-width: 0;
+  flex: initial;
+  padding: var(--sp-4) var(--sp-6);
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-left: 1px solid var(--ds-ink-line);
+  border-radius: 0;
+}
+
+.reasoning-band .status-tile:first-child {
+  border-left: 0;
+}
+
+.reasoning-band .status-tile-label {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--ds-on-ink-muted);
+  font-size: var(--fs-eyebrow);
+  line-height: var(--lh-eyebrow);
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+}
+
+.reasoning-band .status-tile strong {
+  display: block;
+  margin-top: var(--sp-2);
+  color: var(--ds-on-ink);
+  font-family: var(--ds-font-mono);
+  font-size: 34px;
+  line-height: 36px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.5px;
+}
+
+/* A zero total is information, not an alarm — recede it. */
+.reasoning-band .status-tile strong[data-zero="true"] {
+  color: var(--ds-on-ink-muted);
+}
+
+/* --- State dots: full-round indicators, on-ink severity hues ------------- */
+.state-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--ds-on-ink-info);
+}
+.state-dot.tone-critical { background: var(--ds-on-ink-critical); }
+.state-dot.tone-high { background: var(--ds-on-ink-high); }
+.state-dot.tone-medium { background: var(--ds-on-ink-medium); }
+.state-dot.tone-info { background: var(--ds-on-ink-info); }
+.state-dot.tone-unknown { background: var(--ds-on-ink-info); }
+.state-dot.tone-low {
+  background: var(--ds-on-ink-low);
+  animation: reasoning-state-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes reasoning-state-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* --- Mark convergence — plays once when the band mounts. Four sources fire,
+   four signals draw inward, the focus ring locks, the core resolves with a
+   small overshoot: the brand thesis (many signals → one conclusion) drawn. Not
+   a loop; it settles and stops. The end state of every keyframe is the mark
+   exactly as authored, so the reduced-motion guard below leaves it resolved. */
+.reasoning-band .hero-mark .mk-guides {
+  opacity: 0.5;
+  animation: mk-guides-in 700ms ease-out both;
+}
+.reasoning-band .hero-mark .mk-signal {
+  opacity: 0.6;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: mk-draw 420ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation-delay: calc(260ms + var(--i) * 70ms);
+}
+.reasoning-band .hero-mark .mk-source {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mk-pop 320ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation-delay: calc(120ms + var(--i) * 70ms);
+}
+.reasoning-band .hero-mark .mk-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mk-pop 360ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation-delay: 620ms;
+}
+.reasoning-band .hero-mark .mk-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mk-resolve 480ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: 720ms;
+}
+
+@keyframes mk-guides-in {
+  from { opacity: 0; }
+  to { opacity: 0.5; }
+}
+@keyframes mk-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes mk-pop {
+  from { opacity: 0; transform: scale(0.2); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes mk-resolve {
+  0% { opacity: 0; transform: scale(0); }
+  55% { opacity: 1; }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* The instrument foot powers on: tiles rise in sequence so the band reads as an
+   instrument coming up, not a static panel. */
+.reasoning-band .status-tile {
+  animation: reasoning-settle-in 300ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+.reasoning-band .status-tile:nth-child(1) { animation-delay: 140ms; }
+.reasoning-band .status-tile:nth-child(2) { animation-delay: 200ms; }
+.reasoning-band .status-tile:nth-child(3) { animation-delay: 260ms; }
+
+@keyframes reasoning-settle-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Collapse the band's own motion when the operator asks for reduced motion —
+   the file's other reduced-motion guards are targeted, so the band needs its
+   own. Every animation here settles to the authored end state. */
+@media (prefers-reduced-motion: reduce) {
+  .reasoning-band .hero-mark .mk-guides,
+  .reasoning-band .hero-mark .mk-signal,
+  .reasoning-band .hero-mark .mk-source,
+  .reasoning-band .hero-mark .mk-ring,
+  .reasoning-band .hero-mark .mk-core,
+  .reasoning-band .status-tile,
+  .state-dot.tone-low {
+    animation: none;
+  }
+  .reasoning-band .hero-mark .mk-signal { stroke-dashoffset: 0; }
+}
+
+/* Narrow viewports: stack the identity over the mark, shrink the mark, and let
+   the readout wrap. */
+@media (max-width: 720px) {
+  .reasoning-band .console-band-top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-4);
+    padding: var(--sp-6);
+  }
+  .reasoning-band .hero-mark {
+    height: 96px;
+    margin: 0 auto;
+  }
+  .reasoning-band h2 {
+    font-size: 30px;
+    line-height: 34px;
+  }
+  .reasoning-band .band-readout,
+  .reasoning-band .status-strip {
+    padding-right: var(--sp-6);
+    padding-left: var(--sp-6);
+  }
+}
+
+.reasoning-entity-input {
+  display: grid;
+  grid-template-columns: auto minmax(140px, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--text-muted);
+  font-size: var(--fs-md);
+}
+
+.reasoning-entity-input input {
+  min-height: 38px;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.7rem;
+}
+
+.reasoning-column,
+.reasoning-conclusions,
+.reasoning-detections {
+  display: grid;
+  gap: 1rem;
+}
+
+.reasoning-ask textarea {
+  resize: vertical;
+}
+
+/* Breathing room between the Ask/Cancel row and whatever renders under it
+   (live trace, collapsed "Reasoning trace", error banner). Adjacent block
+   margins collapse, so this doesn't stack with .reasoning-progress's own
+   margin-top. */
+.reasoning-ask .button-row {
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 1rem;
+}
+
+/* The Ask row is a sleek inline control cluster, not a stack of full-width
+   blocks. Ask sits left; "Send correction" and Cancel follow to its right.
+   These overrides beat `.primary-action` (width:100%, min-height:44px) and the
+   `.panel button` card style, which together had made Ask hog the whole row
+   and wrap the other controls beneath it as fat cards. */
+.reasoning-ask .button-row button {
+  width: auto;
+  min-height: 34px;
+  margin-top: 0;
+  padding: 0.34rem 0.85rem;
+  border-radius: var(--ds-radius-sm);
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
+/* Ask stays the one filled control; the secondaries read as quiet hairline
+   buttons beside it. */
+.reasoning-ask .button-row .primary-action {
+  padding-inline: 1.15rem;
+}
+
+.reasoning-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+
+.reasoning-chips .back-btn {
+  max-width: 100%;
+  text-align: left;
+}
+
+.reasoning-progress .panel-header p {
+  margin: 0.25rem 0 0;
+}
+
+.reasoning-pipeline-optional {
+  margin-left: auto;
+  padding: 0.1rem 0.45rem;
+  color: var(--text-subtle);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border: 1px dashed var(--border);
+  border-radius: 999px;
+}
+
+/* --- Compact kind-badge legend, collapsed by default, inside the live
+   reasoning trace panel (folds in what used to be the separate "Core
+   reasoning pipeline" section). --- */
+.reasoning-kind-legend-toggle {
+  margin: 0.6rem 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-subtle);
+}
+
+.reasoning-kind-legend-toggle summary {
+  cursor: pointer;
+}
+
+.reasoning-kind-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.25rem;
+  margin-top: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--reasoning-leaf-wash);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+}
+
+.reasoning-kind-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.reasoning-kind {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.reasoning-kind-deterministic {
+  color: var(--success);
+  background: rgba(var(--ds-teal-rgb), 0.1);
+}
+
+.reasoning-kind-llm {
+  color: var(--info);
+  background: rgba(var(--ds-info-rgb), 0.1);
+}
+
+.reasoning-kind-hybrid {
+  color: var(--warning);
+  background: rgba(var(--ds-warn-rgb), 0.1);
+}
+
+/* The trace well: a recess set into the panel that holds the step cards. */
+.reasoning-progress {
+  margin-top: 1rem;
+  padding: 0.9rem;
+  background: var(--reasoning-well);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+}
+
+/* Re-entrance. .reasoning-progress, .reasoning-collapsible and
+   .reasoning-analyst-card each render at two different depths — a live trace sits
+   in the panel, a historical one sits inside a <Collapsible> — so ANY fixed fill
+   per class is wrong for one of the two, and .reasoning-analyst-card inside a
+   collapsible resolved to literally the same colour as its container (1.00:1,
+   separated by a hairline and nothing else) on both planes.
+
+   Nested inside an already-filled card they drop their fill and read as depth via
+   rail + indent instead. Specificity is (0,2,0), so this beats each class's own
+   single-class rule regardless of source order. */
+:is(.reasoning-progress, .reasoning-collapsible, .reasoning-step)
+  :is(.reasoning-progress, .reasoning-collapsible, .reasoning-analyst-card) {
+  background: transparent;
+  border-color: var(--border);
+  border-left: 2px solid var(--border-strong);
+}
+
+.reasoning-progress .panel-header {
+  flex-wrap: wrap;
+}
+
+.reasoning-job-chip {
+  margin-left: auto;
+  cursor: pointer;
+  font-family: var(--font-mono);
+}
+
+.reasoning-job-chip:hover {
+  color: var(--text);
+  border-color: var(--border);
+}
+
+/* --- Live-trace stepper: nodes light up + connector fills as stages run --- */
+.reasoning-stepper {
+  list-style: none;
+  display: flex;
+  align-items: flex-start;
+  margin: 1rem 0 1.15rem;
+  padding: 0;
+  overflow-x: auto;
+}
+
+.reasoning-stepper-item {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 86px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.15rem;
+  text-align: center;
+}
+
+/* Connector: each item paints its left/right half; halves fill once reached. */
+.reasoning-stepper-item::before,
+.reasoning-stepper-item::after {
+  content: "";
+  position: absolute;
+  top: 0.92rem;
+  height: 2px;
+  background: var(--border);
+  z-index: 0;
+}
+
+.reasoning-stepper-item::before {
+  left: 0;
+  right: 50%;
+}
+
+.reasoning-stepper-item::after {
+  left: 50%;
+  right: 0;
+}
+
+.reasoning-stepper-item:first-child::before,
+.reasoning-stepper-item:last-child::after {
+  display: none;
+}
+
+.reasoning-stepper-item.is-completed::before,
+.reasoning-stepper-item.is-completed::after,
+.reasoning-stepper-item.is-skipped::before {
+  background: var(--success);
+}
+
+.reasoning-stepper-item.is-started::before,
+.reasoning-stepper-item.is-progress::before {
+  background: var(--warning);
+}
+
+.reasoning-stepper-item.is-failed::before {
+  background: var(--error);
+}
+
+.reasoning-stepper-node {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  color: var(--text-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
+  font-weight: 800;
+  transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.reasoning-stepper-item.is-completed .reasoning-stepper-node {
+  background: var(--success);
+  border-color: var(--success);
+  color: var(--accent-ink);
+}
+
+.reasoning-stepper-item.is-started .reasoning-stepper-node,
+.reasoning-stepper-item.is-progress .reasoning-stepper-node {
+  background: rgba(var(--ds-warn-rgb), 0.16);
+  border-color: var(--warning);
+  color: var(--warning);
+  animation: reasoning-node-pulse 1.6s ease-in-out infinite;
+}
+
+.reasoning-stepper-item.is-failed .reasoning-stepper-node {
+  background: rgba(var(--ds-error-rgb), 0.16);
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.reasoning-stepper-item.is-skipped .reasoning-stepper-node {
+  border-style: dashed;
+  border-color: var(--success);
+  color: var(--success);
+  opacity: 0.65;
+}
+
+@keyframes reasoning-node-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(var(--ds-warn-rgb), 0.12); }
+  50% { box-shadow: 0 0 0 7px rgba(var(--ds-warn-rgb), 0.22); }
+}
+
+.reasoning-stepper-label {
+  max-width: 92px;
+  font-size: var(--fs-xs);
+  line-height: 1.25;
+  color: var(--text-subtle);
+  transition: color 0.25s ease;
+}
+
+.reasoning-stepper-item.is-completed .reasoning-stepper-label,
+.reasoning-stepper-item.is-started .reasoning-stepper-label,
+.reasoning-stepper-item.is-progress .reasoning-stepper-label {
+  color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reasoning-stepper-item .reasoning-stepper-node {
+    animation: none;
+  }
+}
+
+/* --- Grouped per-step reasoning trace ---------------------------------- */
+
+.reasoning-steps {
+  display: grid;
+  gap: 0.55rem;
+}
+
+/* A step card sits INSIDE the trace well, so it takes the other fill tier — on
+   dark that means it is lighter than its container, the inverse of the light
+   plane. The neutral rail was --border, i.e. the same value as the card's own
+   hairline, so it did not register as a rail at all; --border-strong is 4.04:1.
+   The -started/-completed/-failed variants below already override the rail
+   colour, so this only changes the neutral/pending default. */
+.reasoning-step {
+  background: var(--reasoning-card);
+  border: 1px solid var(--border-soft);
+  border-left: 3px solid var(--border-strong);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.reasoning-step-started {
+  border-left-color: var(--warning);
+}
+
+.reasoning-step-completed {
+  border-left-color: var(--success);
+}
+
+.reasoning-step-failed {
+  border-left-color: var(--error);
+}
+
+.reasoning-step-skipped,
+.reasoning-step-pending {
+  opacity: var(--reasoning-dim);
+}
+
+.reasoning-step-header {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem 0.75rem;
+}
+
+.reasoning-step-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
+.reasoning-step-icon-started {
+  color: var(--warning);
+  border-color: rgba(var(--ds-warn-rgb), 0.4);
+  background: rgba(var(--ds-warn-rgb), 0.1);
+}
+
+.reasoning-step-icon-completed {
+  color: var(--success);
+  border-color: rgba(var(--ds-teal-rgb), 0.4);
+  background: rgba(var(--ds-teal-rgb), 0.1);
+}
+
+.reasoning-step-icon-failed {
+  color: var(--error);
+  border-color: rgba(var(--ds-error-rgb), 0.4);
+  background: rgba(var(--ds-error-rgb), 0.1);
+}
+
+.reasoning-step-heading {
+  min-width: 0;
+  flex: 1;
+}
+
+.reasoning-step-heading strong {
+  font-size: var(--fs-lg);
+}
+
+/* Stage label + the pipeline role's kind badge (and Optional tag) inline. */
+.reasoning-step-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.reasoning-step-heading p {
+  margin: 0.1rem 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.3;
+}
+
+.reasoning-step-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+  flex: 0 0 auto;
+}
+
+.reasoning-step-meta small {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+.reasoning-step-badge {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: var(--fs-xs);
+}
+
+.reasoning-step-badge-started {
+  color: var(--warning);
+  background: rgba(var(--ds-warn-rgb), 0.12);
+}
+
+.reasoning-step-badge-completed {
+  color: var(--success);
+  background: rgba(var(--ds-teal-rgb), 0.12);
+}
+
+.reasoning-step-badge-failed {
+  color: var(--error);
+  background: rgba(var(--ds-error-rgb), 0.12);
+}
+
+.reasoning-step-body {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0 0.75rem 0.7rem;
+}
+
+/* Fan-out: scoped analysts run concurrently, so lay them out as parallel lanes. */
+.reasoning-analyze-caption {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.15rem;
+  color: var(--info);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.reasoning-analyze-parallel-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--info);
+  box-shadow: 0 0 0 0 rgba(var(--ds-info-rgb), 0.5);
+  animation: reasoning-pulse 1.4s ease-out infinite;
+}
+
+@keyframes reasoning-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(var(--ds-info-rgb), 0.5); }
+  70% { box-shadow: 0 0 0 0.4rem rgba(var(--ds-info-rgb), 0); }
+  100% { box-shadow: 0 0 0 0 rgba(var(--ds-info-rgb), 0); }
+}
+
+.reasoning-analyze-lanes {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.reasoning-analyze-lane {
+  min-width: 0;
+  border-top: 2px solid rgba(var(--ds-info-rgb), 0.35);
+  border-radius: 4px;
+}
+
+@media (max-width: 720px) {
+  .reasoning-analyze-lanes {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* Example-question chips carry a mode tag (single-pass vs fan-out). */
+.reasoning-example {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  text-align: left;
+  max-width: 340px;
+  padding-top: 0.4rem;
+  padding-bottom: 0.4rem;
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+}
+
+/* Cap example prompts to two lines so they read as chips, not paragraphs;
+   the full question stays available via the button's title tooltip. */
+.reasoning-example-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.reasoning-example .reasoning-example-tag {
+  margin-top: 0.05rem;
+}
+
+.reasoning-example-tag {
+  flex: none;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  background: rgba(var(--wash-rgb), var(--wash-a4));
+}
+
+.reasoning-example-fanout .reasoning-example-tag {
+  color: var(--info);
+  background: rgba(var(--ds-info-rgb), 0.16);
+}
+
+.reasoning-example-memory .reasoning-example-tag {
+  color: var(--accent);
+  background: rgba(var(--ds-teal-rgb), 0.16);
+}
+
+.reasoning-fanout-note {
+  margin: 0.1rem 0 0;
+  font-size: var(--fs-sm);
+}
+
+.reasoning-fanout-note code,
+.reasoning-fanout-hint code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+.reasoning-fanout-badge {
+  font-family: var(--font-mono);
+}
+
+.reasoning-fanout-badge.is-active {
+  color: var(--info);
+}
+
+.reasoning-fanout-badge.is-degraded {
+  color: var(--text-muted);
+}
+
+.reasoning-fanout-hint {
+  margin: 0.35rem 0 0;
+  font-size: var(--fs-sm);
+}
+
+/* Header status block: ready badge with the LLM/watch/fan-out line under it. */
+.reasoning-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+  font-size: var(--fs-sm);
+  text-align: right;
+}
+
+.reasoning-identity-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.28rem 0.7rem;
+  cursor: pointer;
+}
+
+/* Base pill styles stand alone so the analyze-lane tags (rendered outside an
+   identity chip) get the same treatment; per-side colors follow below. */
+.reasoning-identity-side {
+  font-family: var(--font-sans, inherit);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.08rem 0.4rem;
+  border-radius: 999px;
+}
+
+.reasoning-analyze-lane > .reasoning-identity-side {
+  display: inline-block;
+  margin: 0.3rem 0.4rem 0;
+}
+
+.reasoning-identity-physical .reasoning-identity-side {
+  color: var(--info);
+  background: rgba(var(--ds-info-rgb), 0.16);
+}
+
+.reasoning-identity-cyber .reasoning-identity-side {
+  color: var(--viz-purple);
+  background: rgba(var(--ds-viz-rgb), 0.16);
+}
+
+.reasoning-identity-chip.active {
+  border-color: var(--accent);
+  background: rgba(var(--ds-teal-rgb), 0.12);
+  box-shadow: 0 0 0 1px rgba(var(--ds-teal-rgb), 0.35);
+}
+
+.reasoning-agent-step {
+  display: grid;
+  grid-template-columns: 1.1rem minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  background: var(--reasoning-substep);
+  border: 1px solid var(--border-soft);
+  border-radius: 4px;
+}
+
+.reasoning-agent-step-icon {
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+
+.reasoning-agent-step-completed .reasoning-agent-step-icon {
+  color: var(--success);
+}
+
+.reasoning-agent-step-started .reasoning-agent-step-icon,
+.reasoning-agent-step-progress .reasoning-agent-step-icon {
+  color: var(--info);
+}
+
+.reasoning-agent-step-failed .reasoning-agent-step-icon {
+  color: var(--error);
+}
+
+.reasoning-agent-step-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.reasoning-agent-step-title strong {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+.reasoning-agent-step-title small {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+.reasoning-agent-step p {
+  margin: 0.25rem 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-md);
+  line-height: 1.4;
+}
+
+.reasoning-substeps {
+  margin: 0.35rem 0 0;
+  padding-left: 0.9rem;
+  list-style: none;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.reasoning-substeps li {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+}
+
+.reasoning-substeps li span {
+  color: var(--info);
+  font-size: var(--fs-xs);
+}
+
+.reasoning-agent-step details {
+  margin-top: 0.4rem;
+  font-size: var(--fs-sm);
+}
+
+.reasoning-agent-step details summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+/* Fourth level down, and the fill tiers are exhausted by the three above it — so
+   this one is carried by a rail plus indentation, which have no luminance
+   ceiling. It had no surface of its own on either plane, so it did not read as a
+   level at all. */
+.reasoning-thinking {
+  margin-top: 0.45rem;
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 0.6rem;
+  border-left: 2px solid var(--border-strong);
+}
+
+.reasoning-thinking-label {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: var(--fs-xs);
+}
+
+.reasoning-assessment {
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  border-left: 2px solid var(--info);
+  background: rgba(var(--ds-info-rgb), var(--tint-a));
+  border-radius: 3px;
+  color: var(--text);
+  font-size: var(--fs-md);
+  line-height: 1.45;
+}
+
+.reasoning-detail-rows .reasoning-detail-key {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.reasoning-detail-rows ul {
+  margin: 0.25rem 0 0 1rem;
+}
+
+.reasoning-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: 0.2rem 0.75rem;
+  margin: 0;
+}
+
+.reasoning-detail-grid > div {
+  display: contents;
+}
+
+.reasoning-detail-grid dt {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  text-transform: capitalize;
+}
+
+.reasoning-detail-grid dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+.reasoning-raw-log {
+  margin-top: 0.6rem;
+  font-size: var(--fs-sm);
+}
+
+.reasoning-raw-log summary {
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+/* Was rgba(0, 0, 0, 0.16), which DARKENS a card rather than separating from it —
+   on the dark plane it made the well disappear into the page. Matched to
+   .reasoning-collapsible-body pre, the section's other code well. */
+.reasoning-raw-log pre {
+  max-height: 260px;
+  overflow: auto;
+  margin: 0.4rem 0 0;
+  padding: 0.55rem;
+  background: var(--bg);
+  border: 1px solid var(--border-soft);
+  white-space: pre-wrap;
+}
+
+.reasoning-narrative-text {
+  margin: 0.35rem 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+}
+
+.reasoning-verify-line {
+  margin: 0.35rem 0 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border-left: 2px solid var(--success);
+  background: rgba(var(--ds-teal-rgb), var(--tint-a));
+  border-radius: 3px;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+
+.reasoning-verify-line-flagged {
+  border-left-color: var(--error);
+  background: rgba(var(--ds-error-rgb), 0.07);
+  color: var(--text);
+}
+
+.reasoning-analyst-list {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.45rem;
+}
+
+.reasoning-analyst-card {
+  padding: 0.55rem 0.65rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  border-radius: 4px;
+}
+
+.reasoning-analyst-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.reasoning-analyst-head strong {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+.reasoning-analyst-head small {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+.reasoning-analyst-card p {
+  margin: 0.35rem 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-md);
+  line-height: 1.45;
+}
+
+.reasoning-live-tail {
+  padding: 0.4rem 0.65rem;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+.reasoning-live-tail span {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 0.45rem;
+  background: var(--info);
+  border-radius: 50%;
+  animation: stage-live-pulse 1.4s ease-in-out infinite;
+}
+
+.reasoning-answer {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--ds-edge-soft);
+}
+
+/* Formatted verdict: the scannable headline + severity chip + key bullets that
+   sit above the collapsed full analysis. */
+.reasoning-verdict {
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.85rem 1rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+
+.reasoning-verdict-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.reasoning-severity-chip {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+.reasoning-verdict-headline {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.reasoning-verdict-points {
+  margin: 0.6rem 0 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.reasoning-verdict-points li {
+  font-size: var(--fs-md);
+  line-height: 1.4;
+  color: var(--text);
+}
+
+/* Slim one-line run summary (confidence · plan · calls · duration · parsing)
+   replacing the old 5-tile metric grid — same facts, a fraction of the height. */
+.reasoning-metrics-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  margin-top: 0.85rem;
+  padding: 0.45rem 0.7rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+.reasoning-metrics-strip strong {
+  font-size: var(--fs-md);
+}
+
+/* The plan segment carries the chosen path AND the agent's reason for it. The
+   label ("Simple plan") is self-contained in the chip; the plan_reason follows
+   as quiet inline text so the "why" travels with the "what" instead of being
+   hidden in the raw trace. It may run longer than the other metrics, so it's
+   allowed to take the row's remaining width and wrap. */
+.reasoning-metrics-plan {
+  display: inline-flex;
+  align-items: baseline;
+  flex: 1 1 auto;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.reasoning-metrics-plan .badge {
+  flex: 0 0 auto;
+}
+
+.reasoning-metrics-plan-reason {
+  min-width: 0;
+  color: var(--text-muted);
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.reasoning-context-metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Thin confidence/score meter, reused in the answer tiles and findings table. */
+.reasoning-meter {
+  height: 4px;
+  margin-top: 0.4rem;
+  background: rgba(var(--wash-rgb), var(--wash-a3));
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.reasoning-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.reasoning-conf-cell {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 64px;
+}
+
+.reasoning-conf-cell .reasoning-meter {
+  margin-top: 0;
+}
+
+.reasoning-context-metrics strong {
+  overflow-wrap: anywhere;
+  font-size: var(--fs-sm);
+}
+
+.reasoning-section {
+  margin-top: 1rem;
+}
+
+/* Consistent section eyebrow across the answer, context, and timeline blocks. */
+.reasoning-section > strong:first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.reasoning-section > strong:first-child::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 3px;
+  height: 0.85rem;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+/* Detection rows and conclusion cards share one visual language: a raised
+   card with a colored left rail (stream color for detections, severity color
+   for conclusions — set inline) so the sidebar scans as a feed of signals. */
+.reasoning-detections > div,
+.reasoning-conclusions article {
+  padding: 0.7rem 0.85rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  border-left: 3px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--ds-elevation-card);
+}
+
+.reasoning-detections {
+  gap: 0.55rem;
+}
+
+.reasoning-detections > div {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.reasoning-detection-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.reasoning-detection-type {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.reasoning-detection-time {
+  color: var(--text-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+
+.reasoning-detection-summary {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+}
+
+/* Compact record tables (evidence, hypotheses, recommended actions).
+   `break-word` (not the base table's `anywhere`) keeps whole words intact
+   when sizing columns, so short chip columns (urgency/autonomy) can't starve
+   the text-heavy action/rationale columns down to a smushed sliver. */
+.reasoning-table th {
+  white-space: nowrap;
+}
+
+.reasoning-table td {
+  max-width: 640px;
+  overflow-wrap: break-word;
+  vertical-align: top;
+  font-size: var(--fs-md);
+}
+
+.reasoning-actions-table th:first-child,
+.reasoning-actions-table td:first-child,
+.reasoning-actions-table th:last-child,
+.reasoning-actions-table td:last-child {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.reasoning-table .reasoning-cell-detail {
+  margin: 0.2rem 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+
+/* A drilldown link, not a control: plain accent mono text with a hover
+   underline. The `.panel .reasoning-link` specificity (0,2,0) is deliberate —
+   it has to beat `.panel button` (0,1,1), which otherwise dresses every
+   in-panel button as a recessed card (border + fill + radius), turning the
+   findings table's finding/entity values into fat cream bubbles. */
+.reasoning-link,
+.panel .reasoning-link {
+  padding: 0;
+  color: var(--accent);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  font-family: var(--font-mono);
+  text-align: left;
+}
+
+.panel .reasoning-link:hover:not(:disabled) {
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.reasoning-link:disabled,
+.panel .reasoning-link:disabled {
+  color: var(--text-muted);
+  background: transparent;
+  cursor: default;
+  opacity: 1;
+}
+
+/* --- Findings table: sleek, not bubbly -------------------------------------
+   Aligns the board with the rest of the console — hairline row rules, mono
+   values, compact tags. Severity/status read as small squared tags (radius-sm)
+   rather than fat full-round pills with a full-strength colour ring, and every
+   cell is vertically centred on the confidence meter. */
+.reasoning-findings td {
+  vertical-align: middle;
+}
+
+.reasoning-findings .badge {
+  min-height: 20px;
+  border-radius: var(--ds-radius-sm);
+  font-weight: 700;
+}
+
+/* The severity tag keeps its hue as text on a soft tint, with a hairline in the
+   same hue at low alpha — a quiet edge, not the solid ring chipStyle drew. */
+.reasoning-findings .reasoning-severity-chip {
+  border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+}
+
+/* ==========================================================================
+   Previous reasoning jobs — the persistent ledger, its own container at the
+   foot of the page. Modelled on the ingestion console's job list: a dense row
+   per job over aligned columns, a severity rail down the left edge, a hover
+   wash, and per-row delete with an inline Confirm/Cancel (no "Clear all").
+   ========================================================================== */
+.reasoning-jobs {
+  margin-top: 1rem;
+}
+
+.reasoning-jobs-empty {
+  margin: 0.35rem 0 0;
+}
+
+.reasoning-job-rows {
+  --rj-action: 84px;
+  overflow: hidden;
+  margin-top: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--ds-radius-sm);
+}
+
+/* The header row and every data row's main button share this exact template so
+   the labels sit over the values they title. The last track is fixed so the
+   severity column can't resolve wider in the header than in the rows. */
+.reasoning-job-rows-head,
+.reasoning-job-row-main {
+  display: grid;
+  grid-template-columns:
+    minmax(78px, 0.6fr) minmax(0, 2.6fr) minmax(52px, 0.55fr)
+    minmax(116px, 0.9fr) minmax(74px, 0.8fr);
+  gap: 0.9rem;
+  align-items: center;
+  text-align: left;
+}
+
+/* Right padding reserves the action column so the header labels sit over the
+   data they title. Keep in step with --rj-action. */
+.reasoning-job-rows-head {
+  padding: 0.5rem calc(var(--rj-action) + 0.9rem) 0.5rem 0.95rem;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.reasoning-job-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--rj-action);
+  align-items: start;
+  padding-right: 0.5rem;
+  border-top: 1px solid var(--border);
+  transition: background 120ms ease;
+}
+
+.reasoning-job-row:first-of-type {
+  border-top: 0;
+}
+
+.reasoning-job-row:hover,
+.reasoning-job-row.is-open {
+  background: var(--ds-teal-wash);
+}
+
+/* Severity rail — the list's shape before a word is read. */
+.reasoning-job-row::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  content: "";
+  background: var(--border);
+}
+.reasoning-job-row.severity-critical::before { background: var(--error); }
+.reasoning-job-row.severity-high::before { background: var(--high); }
+.reasoning-job-row.severity-medium::before { background: var(--warning); }
+.reasoning-job-row.severity-low::before { background: var(--success); }
+.reasoning-job-row.severity-informational::before { background: var(--info); }
+
+.reasoning-job-row-main {
+  min-width: 0;
+  padding: 0.7rem 0 0.7rem 0.95rem;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.reasoning-job-row-id {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.reasoning-job-row-question {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reasoning-job-row.is-open .reasoning-job-row-question {
+  white-space: normal;
+}
+
+.reasoning-job-row-conf {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.reasoning-job-row-time {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+
+.reasoning-job-row-sev .badge {
+  min-height: 20px;
+  border-radius: var(--ds-radius-sm);
+  font-weight: 700;
+}
+
+/* The action column: a quiet ghost delete that escalates to an inline
+   Confirm/Cancel — the per-row replacement for the old blanket "Clear all". */
+.reasoning-job-row-delete,
+.reasoning-job-row-confirm {
+  align-self: center;
+  justify-self: end;
+  margin-top: 0.55rem;
+}
+
+.reasoning-job-row-delete {
+  padding: 0.28rem 0.6rem;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--ds-radius-sm);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
+}
+
+.reasoning-job-row-delete:hover {
+  color: var(--error);
+  border-color: color-mix(in srgb, var(--error) 45%, transparent);
+  background: rgba(var(--ds-error-rgb), 0.08);
+}
+
+.reasoning-job-row-confirm {
+  display: inline-flex;
+  gap: 0.3rem;
+}
+
+.reasoning-job-row-confirm button {
+  padding: 0.28rem 0.55rem;
+  border-radius: var(--ds-radius-sm);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reasoning-job-row-confirm button:first-child {
+  color: var(--accent-ink);
+  background: var(--error);
+  border: 1px solid var(--error);
+}
+
+.reasoning-job-row-confirm button:last-child {
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--border);
+}
+
+/* The reopened answer sits full width beneath its row, inset past the rail. */
+.reasoning-job-row-detail {
+  grid-column: 1 / -1;
+  padding: 0.2rem 0.95rem 1rem;
+  border-top: 1px solid var(--border);
+}
+
+/* Non-drilldown evidence sources (events, pod results): a plain label so the
+   row reads as informational rather than as a broken button. */
+.reasoning-evidence-label {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  cursor: help;
+}
+
+/* Hypothesis verdict column: fixed-shape chips so the column never wraps. */
+.reasoning-verdict-chip {
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+/* Highlight pulse on the evidence row/dot a contradicted-by link pans to.
+   Animated properties outrank inline styles, so this also works on the
+   inline-colored timeline dots. */
+.reasoning-evidence-flash {
+  animation: reasoning-evidence-flash 1.5s ease-out;
+}
+
+@keyframes reasoning-evidence-flash {
+  0%, 60% {
+    background: rgba(var(--ds-warn-rgb), 0.28);
+    outline: 2px solid rgba(var(--ds-warn-rgb), 0.7);
+    outline-offset: 1px;
+  }
+  100% {
+    background: transparent;
+    outline: 2px solid transparent;
+    outline-offset: 1px;
+  }
+}
+
+.reasoning-expanded {
+  flex-basis: 100%;
+  padding: 0.6rem;
+  color: var(--text-muted);
+  background: var(--reasoning-leaf-wash);
+  border-left: 2px solid var(--accent);
+}
+
+.reasoning-expanded p {
+  margin: 0.25rem 0;
+}
+
+.reasoning-warning {
+  padding: 0.7rem;
+  color: var(--warning);
+  background: rgba(var(--ds-warn-rgb), 0.1);
+  border: 1px solid rgba(var(--ds-warn-rgb), 0.28);
+  border-radius: var(--radius);
+}
+
+.reasoning-section pre {
+  max-height: 320px;
+  overflow: auto;
+  padding: 0.75rem;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border-radius: var(--radius);
+  white-space: pre-wrap;
+}
+
+.reasoning-conclusions {
+  gap: 0.7rem;
+}
+
+/* Conclusion card header: chips cluster left (severity · id · origin) instead
+   of inheriting the panel header's space-between spread. */
+.reasoning-conclusions article .panel-header {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.45rem;
+}
+
+.reasoning-conclusion-header code {
+  color: var(--text-subtle);
+  font-size: var(--fs-xs);
+}
+
+.reasoning-conclusion-meta {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+
+/* Plays once when a new autonomous conclusion mounts into the feed (Simulate
+   button or the background watch loop); distinct green from the amber
+   evidence-flash so "arrived" and "pointed at" read as different signals. */
+.reasoning-conclusion-arrived {
+  animation: reasoning-conclusion-arrive 1.8s ease-out;
+}
+
+@keyframes reasoning-conclusion-arrive {
+  0% {
+    background: rgba(var(--ds-teal-rgb), 0.24);
+    outline: 2px solid rgba(var(--ds-teal-rgb), 0.65);
+    outline-offset: 1px;
+    transform: translateY(-6px);
+    opacity: 0;
+  }
+  30% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    background: transparent;
+    outline: 2px solid transparent;
+    outline-offset: 1px;
+  }
+}
+
+.reasoning-conclusions article p {
+  margin: 0.25rem 0;
+}
+
+.reasoning-more-btn {
+  margin: 0.15rem 0 0;
+  padding: 0;
+  color: var(--accent);
+  background: transparent;
+  border: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reasoning-more-btn:hover {
+  text-decoration: underline;
+}
+
+.reasoning-watermark {
+  margin: 1rem 0 0;
+  border-top: 1px solid var(--border-soft);
+  padding-top: 0.65rem;
+}
+
+/* Belief-revision lineage (finding 11): the chain head renders like any
+   other conclusion card; superseded ancestors collapse under a toggle so a
+   long-running entity's history doesn't dominate the feed. */
+.reasoning-lineage-chain {
+  border-color: var(--accent);
+}
+
+.reasoning-lineage-history {
+  margin-top: 0.6rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--border-soft);
+}
+
+.reasoning-lineage-history summary {
+  color: var(--text-muted);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reasoning-lineage-ancestor {
+  margin-top: 0.5rem;
+  padding: 0.6rem;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+}
+
+.reasoning-lineage-delta {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+/* "Simulate live activity" (Beat 4/5c) lives in the conclusions-feed header
+   so the trigger sits next to the place its effect appears. */
+.reasoning-feed-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* The demo's main interaction in this panel — a filled accent pill, not a
+   ghost button, so it reads as "press me" during the walkthrough. */
+.panel .reasoning-sim-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.42rem 0.9rem;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: var(--fs-sm);
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.panel .reasoning-sim-btn:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: transparent;
+}
+
+.reasoning-tick-result {
+  margin: -0.4rem 0 0.6rem;
+  font-size: var(--fs-sm);
+}
+
+.reasoning-findings .table-scroll {
+  max-height: 520px;
+}
+
+/* --- Collapsible "how it works" panel (Core reasoning pipeline) ------- */
+.reasoning-panel-collapsible > .reasoning-panel-summary {
+  cursor: pointer;
+  list-style: none;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.reasoning-panel-collapsible > .reasoning-panel-summary::-webkit-details-marker {
+  display: none;
+}
+
+.reasoning-panel-collapsible > .reasoning-panel-summary::marker {
+  content: "";
+}
+
+.reasoning-panel-collapsible > .reasoning-panel-summary:hover h3 {
+  color: var(--accent);
+}
+
+.reasoning-panel-collapsible[open] > .reasoning-panel-summary {
+  margin-bottom: 0.85rem;
+}
+
+.reasoning-panel-collapsible > .reasoning-panel-summary > .reasoning-collapsible-chevron {
+  margin-top: 0.2rem;
+  color: var(--text-muted);
+}
+
+/* --- Accordion of secondary answer sections -------------------------- */
+.reasoning-accordion {
+  margin-top: 1rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.reasoning-collapsible {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.reasoning-collapsible-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.6rem 0.8rem;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  border-left: 3px solid var(--section-accent, var(--accent));
+  transition: background 0.15s ease;
+}
+
+.reasoning-collapsible-summary::-webkit-details-marker {
+  display: none;
+}
+
+.reasoning-collapsible-summary::marker {
+  content: "";
+}
+
+.reasoning-collapsible-summary:hover {
+  background: rgba(var(--wash-rgb), var(--wash-a2));
+}
+
+.reasoning-collapsible[open] > .reasoning-collapsible-summary {
+  border-bottom: 1px solid var(--ds-edge-soft);
+}
+
+.reasoning-collapsible-chevron {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  transition: transform 0.18s ease;
+}
+
+.reasoning-collapsible[open] > .reasoning-collapsible-summary > .reasoning-collapsible-chevron,
+.reasoning-panel-collapsible[open] > .reasoning-panel-summary > .reasoning-collapsible-chevron {
+  transform: rotate(90deg);
+}
+
+.reasoning-collapsible-title {
+  color: var(--text);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.reasoning-collapsible-count {
+  min-width: 1.3rem;
+  padding: 0.05rem 0.42rem;
+  border-radius: 999px;
+  color: var(--section-accent, var(--accent));
+  background: rgba(var(--wash-rgb), var(--wash-a3));
+  border: 1px solid var(--border-soft);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-align: center;
+}
+
+.reasoning-collapsible-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+  font-size: var(--fs-sm);
+}
+
+.reasoning-collapsible-body {
+  padding: 0.75rem 0.85rem 0.85rem;
+}
+
+.reasoning-collapsible-body > .reasoning-section:first-child {
+  margin-top: 0;
+}
+
+.reasoning-collapsible-body pre {
+  max-height: 320px;
+  overflow: auto;
+  margin: 0;
+  padding: 0.75rem;
+  color: var(--text-muted);
+  background: var(--bg);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  white-space: pre-wrap;
+  font-size: var(--fs-sm);
+}
+
+/* Entities: compact single-line navigation row above the accordion. */
+.reasoning-entities-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.reasoning-entities-row > strong:first-child {
+  margin-bottom: 0;
+}
+
+.reasoning-entities-row .reasoning-chips {
+  margin-top: 0;
+}
+
+@media (max-width: 720px) {
+  .reasoning-entity-input {
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+
+  .reasoning-context-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* --- Neutral chips: informational tags. Colored variants are reserved for
+   genuine semantics (accent=verified/trust, info=linkage, warn=deviation,
+   error=contradiction); plain .chip is the default for everything else so
+   status badges keep their meaning. --- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  min-height: 22px;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  background: rgba(var(--wash-rgb), var(--wash-a1));
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.chip svg {
+  flex: 0 0 auto;
+}
+
+.chip-accent {
+  color: var(--accent);
+  border-color: rgba(var(--ds-teal-rgb), 0.35);
+  background: rgba(var(--ds-teal-rgb), 0.08);
+}
+
+.chip-info {
+  color: var(--info);
+  border-color: rgba(var(--ds-info-rgb), 0.35);
+  background: rgba(var(--ds-info-rgb), 0.08);
+}
+
+.chip-warn {
+  color: var(--warning);
+  border-color: rgba(var(--ds-warn-rgb), 0.35);
+  background: rgba(var(--ds-warn-rgb), 0.08);
+}
+
+.chip-error {
+  color: var(--error);
+  border-color: rgba(var(--ds-error-rgb), 0.35);
+  background: rgba(var(--ds-error-rgb), 0.08);
+}
+
+/* --- Run-config bar: operator-selected model + effort for the demo page --- */
+.reasoning-run-config {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0.85rem 0;
+}
+
+.reasoning-run-config label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--text-subtle);
+  flex: 0 0 auto;
+}
+
+.reasoning-run-config select {
+  min-width: 200px;
+}
+
+.reasoning-api-key-field {
+  min-width: 220px;
+  flex: 1 1 240px;
+}
+
+.reasoning-api-key-field input {
+  min-height: 34px;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.4rem 0.6rem;
+  font-family: var(--font-mono);
+}
+
+.reasoning-api-key-hint {
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+}
+
+/* --- Entity controls live inside the context panel they drive --- */
+.reasoning-entity-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: -0.3rem 0 0.85rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.reasoning-entity-controls .reasoning-entity-input {
+  flex: 1 1 170px;
+}
+
+.reasoning-entity-controls .reasoning-entity-input input {
+  min-height: 32px;
+}
+
+/* --- Answer meta row: trust + lineage chips demoted below the verdict --- */
+.reasoning-answer-meta {
+  margin: 0 0 0.75rem;
+}
+
+.reasoning-verdict-links {
+  margin: 0.6rem 0 0;
+}
+
+/* --- Cross-stream timeline (with a real time axis) --- */
+.reasoning-timeline {
+  display: grid;
+  gap: 6px;
+}
+
+.reasoning-timeline-motifs {
+  margin: 0 0 6px;
+}
+
+.reasoning-timeline-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reasoning-timeline-stream {
+  width: 70px;
+  flex-shrink: 0;
+  font-size: var(--fs-xs);
+}
+
+.reasoning-timeline-rail {
+  position: relative;
+  flex: 1;
+  height: 14px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.reasoning-timeline-dot {
+  position: absolute;
+  top: 3px;
+  border-radius: 50%;
+}
+
+.reasoning-timeline-axis-row {
+  margin-top: 2px;
+}
+
+.reasoning-timeline-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex: 1;
+  color: var(--text-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+
+.reasoning-timeline-summary {
+  margin-top: 6px;
+}
+
+/* --- Find a previous job by its (pasted) job id, inline in RunConfigBar --- */
+.reasoning-job-lookup-field {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.reasoning-job-lookup-field input {
+  min-width: 200px;
+  min-height: 42px;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.55rem 0.7rem;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+.reasoning-job-lookup-field button {
+  min-height: 42px;
+  padding: 0.55rem 1rem;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.reasoning-job-lookup-field button:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.reasoning-job-lookup-field button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.reasoning-job-lookup-error {
+  flex: 1 1 100%;
+  font-size: var(--fs-sm);
+}
+
+/* --- Job id chip anchored in the panel header, always visible once known --- */
+.reasoning-ask-header-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* --- Step cards collapse to header rows; the stepper is the summary --- */
+.reasoning-step-header-toggle {
+  cursor: pointer;
+  user-select: none;
+}
+
+.reasoning-step-header-toggle:hover {
+  background: rgba(var(--wash-rgb), var(--wash-a1));
+}
+
+.reasoning-step-header .reasoning-collapsible-chevron.is-open {
+  transform: rotate(90deg);
+}
+
+/* Buttons with a leading icon */
+.reasoning-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.reasoning-builds-on svg {
+  vertical-align: -1px;
+  margin-right: 0.15rem;
+}
+
+.reasoning-collapsible-lede {
+  margin: 0 0 8px;
+}
+
+.reasoning-changers-list {
+  margin: 0 0 0 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reasoning-analyze-parallel-dot,
+  .reasoning-live-tail span,
+  .reasoning-conclusion-arrived {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Feedback loop (spec011): correction chips, the conversation turns thread,
+   and round-grouped refine traces.
+--------------------------------------------------------------------------- */
+
+.reasoning-correction-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  background: var(--surface-2);
+  border: 1px dashed var(--border-soft);
+  border-radius: var(--radius);
+}
+
+.reasoning-correction-label {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.reasoning-correction-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.reasoning-correction-chip {
+  cursor: pointer;
+}
+
+.reasoning-correction-chip.is-selected {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: transparent;
+  font-weight: 750;
+}
+
+.reasoning-correction-hint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--fs-xs);
+}
+
+.reasoning-correction-send {
+  white-space: nowrap;
+}
+
+/* While a run streams, the correction bar is a live control surface, not a
+   passive footnote — solid info accent + pulsing dot say "this steers NOW". */
+.reasoning-correction-bar.is-live {
+  border: 1px solid var(--info);
+  background: rgba(var(--ds-info-rgb), 0.08);
+}
+
+.reasoning-live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  background: var(--info);
+  animation: reasoning-live-pulse 1.6s ease-in-out infinite;
+  vertical-align: baseline;
+}
+
+@keyframes reasoning-live-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(var(--ds-info-rgb), 0.5); }
+  50% { opacity: 0.55; box-shadow: 0 0 0 4px rgba(var(--ds-info-rgb), 0); }
+}
+
+/* The composer itself signals mid-run steerability (spec011's "never locked"
+   input), and glows amber while the checkpoint holds for review. */
+.reasoning-composer.is-steerable {
+  border-color: var(--info);
+}
+
+.reasoning-composer.is-checkpoint {
+  border-color: var(--warning);
+  animation: reasoning-checkpoint-glow 1.8s ease-in-out infinite;
+}
+
+@keyframes reasoning-checkpoint-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(var(--ds-warn-rgb), 0.35); }
+  50% { box-shadow: 0 0 0 4px rgba(var(--ds-warn-rgb), 0.08); }
+}
+
+/* Opt-in toggle for the interim-finding review hold. */
+.reasoning-checkpoint-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  user-select: none;
+}
+
+.reasoning-checkpoint-toggle input {
+  accent-color: var(--warning);
+}
+
+.reasoning-checkpoint-toggle-badge,
+.reasoning-checkpoint-badge {
+  color: var(--warning);
+  border: 1px solid rgba(var(--ds-warn-rgb), 0.55);
+  background: rgba(var(--ds-warn-rgb), 0.1);
+}
+
+/* The interim-finding checkpoint card: the one highlighted, reviewable
+   artifact in the trace. Amber = "operator decision point", distinct from
+   the info-blue trace chrome and the green primary actions. */
+.reasoning-checkpoint {
+  margin: 0.35rem 0 0.35rem 1.25rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid rgba(var(--ds-warn-rgb), 0.55);
+  border-left: 3px solid var(--warning);
+  border-radius: var(--radius);
+  background: rgba(var(--ds-warn-rgb), 0.07);
+}
+
+.reasoning-checkpoint.is-awaiting {
+  animation: reasoning-checkpoint-glow 1.8s ease-in-out infinite;
+}
+
+.reasoning-checkpoint-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.reasoning-checkpoint-awaiting {
+  color: var(--warning);
+  border: 1px solid var(--warning);
+  background: transparent;
+  animation: reasoning-live-pulse 1.6s ease-in-out infinite;
+}
+
+.reasoning-checkpoint-body {
+  margin-top: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.reasoning-checkpoint-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.reasoning-checkpoint-entity {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+
+.reasoning-checkpoint-entity.is-linked {
+  color: var(--viz-purple);
+  border-color: rgba(var(--ds-viz-rgb), 0.4);
+}
+
+.reasoning-checkpoint-stats {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+.reasoning-checkpoint-hint {
+  margin: 0;
+  color: var(--text-subtle);
+  font-size: var(--fs-xs);
+}
+
+.reasoning-checkpoint-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.55rem;
+}
+
+.reasoning-checkpoint-outcome {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.55rem 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.reasoning-checkpoint-outcome.is-approved {
+  color: var(--success);
+}
+
+.reasoning-checkpoint-outcome.is-correction {
+  color: var(--info);
+}
+
+/* "View full report" affordance on the checkpoint card. */
+.reasoning-checkpoint-report-open {
+  align-self: flex-start;
+  margin-top: 0.5rem;
+  padding: 0.28rem 0.6rem;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.reasoning-checkpoint-report-open:hover {
+  background: var(--ds-surface-active);
+  border-color: var(--border);
+}
+
+/* ─ Interim report modal ─────────────────────────────────────────────── */
+.reasoning-report-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: var(--ds-scrim);
+  backdrop-filter: blur(2px);
+}
+
+.reasoning-report-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(720px, 100%);
+  max-height: min(84vh, 820px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.reasoning-report-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.15rem 0.85rem;
+  border-bottom: 1px solid var(--ds-edge-soft);
+}
+
+.reasoning-report-head h3 {
+  margin: 0.4rem 0 0;
+  font-size: var(--fs-lg);
+  color: var(--text);
+}
+
+.reasoning-report-close {
+  flex-shrink: 0;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.reasoning-report-close:hover {
+  background: var(--ds-surface-active);
+  color: var(--text);
+}
+
+.reasoning-report-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.8rem 1.15rem;
+  border-bottom: 1px solid var(--ds-edge-soft);
+}
+
+.reasoning-report-stream {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.reasoning-report-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+}
+
+.reasoning-report-body h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.6rem;
+  font-size: var(--fs-md);
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.reasoning-report-count {
+  padding: 0.05rem 0.4rem;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--ds-surface-active);
+  border-radius: 999px;
+}
+
+.reasoning-report-empty {
+  margin: 0;
+  color: var(--text-subtle);
+  font-size: var(--fs-sm);
+}
+
+.reasoning-report-more {
+  margin: 0.5rem 0 0;
+  color: var(--text-subtle);
+  font-size: var(--fs-xs);
+  font-style: italic;
+}
+
+/* Findings list */
+.reasoning-report-findings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.reasoning-report-findings > li {
+  padding: 0.65rem 0.75rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+}
+
+.reasoning-report-finding-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.reasoning-report-finding-head strong {
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+
+.reasoning-report-conf {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+.reasoning-report-entity {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.reasoning-report-narrative {
+  margin: 0.45rem 0 0;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.reasoning-report-trigger {
+  display: inline-block;
+  margin-top: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-subtle);
+}
+
+/* Motif chains */
+.reasoning-report-motifs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.reasoning-report-motifs > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.55rem 0.7rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+}
+
+.reasoning-report-motifs strong {
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+
+.reasoning-report-motif-chain {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--accent);
+}
+
+.reasoning-report-motif-meta {
+  margin-left: auto;
+  font-size: var(--fs-xs);
+  color: var(--text-subtle);
+}
+
+/* Timeline */
+.reasoning-report-timeline-summary {
+  margin: 0 0 0.6rem;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.reasoning-report-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.reasoning-report-timeline > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.32rem 0.5rem;
+  font-size: var(--fs-xs);
+  border-radius: 6px;
+  border-left: 2px solid transparent;
+}
+
+.reasoning-report-timeline > li.is-motif {
+  background: var(--surface-2);
+}
+
+.reasoning-report-timeline > li.is-handoff {
+  border-left-color: var(--warning);
+}
+
+.reasoning-report-ts {
+  font-family: var(--font-mono);
+  color: var(--text-subtle);
+}
+
+.reasoning-report-evtype {
+  color: var(--text);
+}
+
+.reasoning-report-gap {
+  font-family: var(--font-mono);
+  color: var(--text-subtle);
+}
+
+.reasoning-report-handoff-tag {
+  margin-left: auto;
+  padding: 0.02rem 0.4rem;
+  font-size: var(--fs-xs);
+  color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 14%, transparent);
+  border-radius: 999px;
+}
+
+.reasoning-report-foot {
+  padding: 0.75rem 1.15rem;
+  font-size: var(--fs-xs);
+  color: var(--text-subtle);
+  background: var(--surface-2);
+  border-top: 1px solid var(--border-soft);
+}
+
+/* Conversation thread: the question turn, then each correction turn. */
+.reasoning-turns {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.reasoning-turn-bubble {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  border-left: 3px solid var(--info);
+  border-radius: var(--radius);
+}
+
+.reasoning-turn-correction .reasoning-turn-bubble {
+  border-left-color: var(--warn, #d98e04);
+}
+
+.reasoning-turn-text {
+  color: var(--text);
+  font-size: var(--fs-md);
+  overflow-wrap: anywhere;
+}
+
+.reasoning-turn-kind,
+.reasoning-turn-stage,
+.reasoning-round-number,
+.reasoning-round-source {
+  flex: 0 0 auto;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.reasoning-turn-note {
+  margin: 0.25rem 0 0;
+  font-size: var(--fs-sm);
+}
+
+/* Round banner: narrates why a refine round re-ran (the FeedbackDirective's
+   reason), visually separating it from the original pass. */
+.reasoning-round {
+  margin-top: 0.5rem;
+}
+
+.reasoning-round-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+  padding: 0.55rem 0.75rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  border-left: 3px solid var(--warn, #d98e04);
+  border-radius: var(--radius);
+}
+
+.reasoning-round-self_critique {
+  border-left-color: var(--info);
+}
+
+.reasoning-round-banner p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+
+.reasoning-round-steer-note {
+  margin: 0.35rem 0;
+  font-size: var(--fs-sm);
+}
+
+/* A stage a refine round did not re-run — reused output from the prior round. */
+.reasoning-step-reused {
+  padding: 0.35rem 0.65rem;
+  border: 1px dashed var(--border-soft);
+  border-radius: var(--radius);
+  opacity: 0.75;
+}
+
+.reasoning-step-reused-label {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+/* Theme toggle — an on-ink control, so it takes the ink-fill / ink-line
+   treatment the other header controls use. Icon-only; the accessible name and
+   title carry the meaning. */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  color: var(--ds-on-ink-muted);
+  background: var(--ds-ink-fill);
+  border: 1px solid var(--ds-ink-line);
+  border-radius: var(--ds-radius-sm);
+  transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
+}
+
+.theme-toggle:hover {
+  color: var(--ds-mint);
+  border-color: var(--ds-ink-line-strong);
+}
+
+.theme-toggle svg {
+  display: block;
+}
+
+/* --- Footer — Trove endorsement, recessed material below the field. --- */
+.app-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-8) var(--sp-6) var(--sp-12);
+  border-top: var(--ds-hairline);
+  background: var(--ds-recessed);
+  text-align: center;
+}
+
+.app-footer-logo {
+  display: block;
+  width: 88px;
+  height: auto;
+  opacity: 0.85;
+}
+
+.app-footer-tagline {
+  margin: 0;
+  color: var(--ds-muted-on-base);
+  font-family: var(--ds-font-mono);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  letter-spacing: 3.2px;
+  text-transform: uppercase;
+}
+
+/* ---------------------------------------------------------------------------
+   Cyber attack-surface additions: exposure score, CVE table, fleet inventory.
+   Consumes the DeepSense design tokens only (no hardcoded hex): the grade/CVE
+   chips take their hue + tint + border inline from gradeStyle/severityStyle via
+   chipStyle (the same audited severity and accent tokens the contrast gate
+   checks); the meter track is the sanctioned neutral wash-a3 fill; focus uses
+   the ds-focus-ring; font-mono, radius, info and fs-xs are the shared tokens.
+   --------------------------------------------------------------------------- */
+.mono,
+.reasoning-evidence-link.mono {
+  font-family: var(--font-mono);
+}
+
+.reasoning-evidence-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--info);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  border-bottom: 1px dashed color-mix(in srgb, var(--info) 55%, transparent);
+}
+.reasoning-evidence-link:hover {
+  color: var(--text);
+  border-bottom-color: var(--text);
+}
+
+/* Exposure score breakdown */
+.reasoning-exposure-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.reasoning-exposure-grade {
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 1.15rem;
+  line-height: 1;
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  border: 1px solid;
+}
+.reasoning-exposure-meter {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(var(--wash-rgb), var(--wash-a3));
+  overflow: hidden;
+}
+.reasoning-exposure-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+.reasoning-exposure-score {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+.reasoning-exposure-detail {
+  font-size: var(--fs-xs);
+}
+.reasoning-exposure-weight {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Fleet inventory table */
+.reasoning-fleet-filter {
+  width: 100%;
+  margin: 6px 0 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+}
+.reasoning-fleet-filter:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--ds-focus-ring);
+}
+.reasoning-fleet-scroll {
+  overflow-x: auto;
+}
+.reasoning-fleet-table {
+  width: 100%;
+  min-width: 720px;
+}
+.reasoning-fleet-row {
+  cursor: pointer;
+}
+.reasoning-fleet-row:hover td {
+  background: var(--surface-2);
+}
+.reasoning-fleet-grade {
+  font-family: var(--font-mono);
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid;
+  margin-right: 6px;
+}
+.reasoning-fleet-score {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+.reasoning-fleet-factor {
+  max-width: 260px;
+  font-size: var(--fs-xs);
+}

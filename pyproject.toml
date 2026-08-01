@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["cyber_exposure*"]
+
+[project]
+name = "domain-cyber-exposure"
+version = "0.1.0"
+description = "Internet host-scanning / attack-surface domain solution on the DeepSense core engine (reasoning agent demo)"
+requires-python = ">=3.11"
+dependencies = [
+    "deepsense-core-engine",
+    "fastapi",
+    "httpx",
+    "pydantic>=2.0",
+    "uvicorn",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "pytest-cov",
+    "pytest-timeout",
+    "testcontainers",
+    # Match deepsense-core-engine's locked ruff so lint behavior is identical
+    # across the two repos; bump together with core.
+    "ruff==0.15.20",
+]
+
+[tool.uv.sources]
+# Core is pinned to an exact commit on GitHub (see README "Core dependency pin").
+# For local development against a sibling checkout use `make core-dev` /
+# `make core-pin` instead of editing this by hand.
+deepsense-core-engine = { git = "ssh://git@github.com/trove-ai-com/deepsense-core-engine.git", rev = "38f33dac5402be07baed7d75993a9eb55f1da5ef" }
+
+# Ruff is configured in .ruff.toml (mirrors deepsense-core-engine's setup;
+# a root .ruff.toml takes precedence over [tool.ruff] here).
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

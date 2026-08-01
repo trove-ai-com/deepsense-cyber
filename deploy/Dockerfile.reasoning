@@ -1,0 +1,41 @@
+# syntax=docker/dockerfile:1
+# Reasoning agent image (ghcr.io/trove-ai-com/deepsense-cyber-reasoning-agent).
+#
+# Build with BuildKit ssh forwarding for the core git dependency — never bake
+# keys into layers:
+#   DOCKER_BUILDKIT=1 docker build --ssh default \
+#     -f deploy/Dockerfile.reasoning \
+#     -t ghcr.io/trove-ai-com/deepsense-cyber-reasoning-agent:dev .
+#
+# NOTE: requires the GitHub form of the core pin in pyproject/uv.lock (see
+# README "Core dependency pin") — the interim local file:// pin cannot
+# resolve inside the build container.
+#
+# Runtime env (set by deploy/helm/domain-cyber in-cluster):
+#   MONITORING_AGENT_URL, VALKEY_HOST/VALKEY_PORT, DEEPSENSE_REASONING_PROFILE,
+#   LLM backend vars (DEEPSENSE_LLM_BACKEND, ANTHROPIC_API_KEY secret, ...).
+
+FROM python:3.12-slim
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git openssh-client \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p -m 0700 /root/.ssh \
+    && ssh-keyscan github.com >> /root/.ssh/known_hosts
+
+WORKDIR /app
+ENV UV_PYTHON_DOWNLOADS=never
+
+# Dependency layer first (cache-friendly): core git dep + PyPI deps.
+COPY pyproject.toml uv.lock ./
+RUN --mount=type=ssh uv sync --frozen --no-dev --no-install-project
+
+COPY cyber_exposure ./cyber_exposure
+RUN --mount=type=ssh uv sync --frozen --no-dev
+
+ENV PATH="/app/.venv/bin:$PATH"
+ENV DEEPSENSE_REASONING_PROFILE=cyber
+
+EXPOSE 8090
+CMD ["uvicorn", "cyber_exposure.reasoning.main:app", "--host", "0.0.0.0", "--port", "8090"]

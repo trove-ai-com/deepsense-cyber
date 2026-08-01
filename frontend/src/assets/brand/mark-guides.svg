@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-82 -77 164 154" width="164" height="154">
+  <title>DeepSense mark — with guides</title>
+  <g stroke="#C9E3D9" stroke-width="0.7" fill="none" stroke-dasharray="2 2.7">
+    <circle cx="0" cy="0" r="62"/>
+    <circle cx="0" cy="0" r="24"/>
+    <line x1="-78" y1="0" x2="78" y2="0"/>
+    <line x1="0" y1="-73" x2="0" y2="73"/>
+    <line x1="0" y1="0" x2="-53.7" y2="31.0"/>
+    <line x1="0" y1="0" x2="-61.1" y2="10.8"/>
+    <line x1="0" y1="0" x2="-61.1" y2="-10.8"/>
+    <line x1="0" y1="0" x2="-53.7" y2="-31.0"/>
+  </g>
+  <line x1="-48.5" y1="28.0" x2="-20.8" y2="12.0" stroke="#0F6E56" stroke-width="2.4" opacity="0.5"/>
+  <line x1="-55.2" y1="9.7" x2="-23.6" y2="4.2" stroke="#0F6E56" stroke-width="2.4" opacity="0.5"/>
+  <line x1="-55.2" y1="-9.7" x2="-23.6" y2="-4.2" stroke="#0F6E56" stroke-width="2.4" opacity="0.5"/>
+  <line x1="-48.5" y1="-28.0" x2="-20.8" y2="-12.0" stroke="#0F6E56" stroke-width="2.4" opacity="0.5"/>
+  <circle cx="-53.7" cy="31.0" r="5.5" fill="#0F6E56"/>
+  <circle cx="-61.1" cy="10.8" r="5.5" fill="#0F6E56"/>
+  <circle cx="-61.1" cy="-10.8" r="5.5" fill="#0F6E56"/>
+  <circle cx="-53.7" cy="-31.0" r="5.5" fill="#0F6E56"/>
+  <circle cx="0" cy="0" r="18" fill="none" stroke="#0F6E56" stroke-width="2.4"/>
+  <circle cx="0" cy="0" r="9.5" fill="#0E2A24"/>
+</svg>

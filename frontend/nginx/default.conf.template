@@ -1,0 +1,54 @@
+# Rendered at container start by the nginx image entrypoint (envsubst).
+# REASONING_URL / REASONING_FLEET_URL / MONITORING_URL are set by Helm
+# (e.g. http://cyber-reasoning-agent-svc:8090).
+
+server {
+  listen 80;
+  root /usr/share/nginx/html;
+  index index.html;
+
+  # Readiness/liveness target for the chart probes.
+  location = /healthz {
+    access_log off;
+    default_type text/plain;
+    return 200 "ok\n";
+  }
+
+  location /reasoning-api-fleet/ {
+    proxy_pass ${REASONING_FLEET_URL}/;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_buffering off;
+    proxy_read_timeout 600s;
+  }
+
+  location /reasoning-api/ {
+    proxy_pass ${REASONING_URL}/;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_buffering off;
+    proxy_read_timeout 600s;
+  }
+
+  location /monitoring-api/ {
+    proxy_pass ${MONITORING_URL}/;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_buffering off;
+    proxy_read_timeout 600s;
+  }
+
+  # SPA fallback — /reasoning and other client routes.
+  location / {
+    try_files $uri $uri/ /index.html;
+  }
+}

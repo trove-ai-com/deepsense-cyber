@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-69 -39 90 78" width="90" height="78">
+  <title>DeepSense mark — bare</title>
+  <line x1="-48.5" y1="28.0" x2="-20.8" y2="12.0" stroke="#0F6E56" stroke-width="2.4" opacity="0.5"/>
+  <line x1="-55.2" y1="9.7" x2="-23.6" y2="4.2" stroke="#0F6E56" stroke-width="2.4" opacity="0.5"/>
+  <line x1="-55.2" y1="-9.7" x2="-23.6" y2="-4.2" stroke="#0F6E56" stroke-width="2.4" opacity="0.5"/>
+  <line x1="-48.5" y1="-28.0" x2="-20.8" y2="-12.0" stroke="#0F6E56" stroke-width="2.4" opacity="0.5"/>
+  <circle cx="-53.7" cy="31.0" r="5.5" fill="#0F6E56"/>
+  <circle cx="-61.1" cy="10.8" r="5.5" fill="#0F6E56"/>
+  <circle cx="-61.1" cy="-10.8" r="5.5" fill="#0F6E56"/>
+  <circle cx="-53.7" cy="-31.0" r="5.5" fill="#0F6E56"/>
+  <circle cx="0" cy="0" r="18" fill="none" stroke="#0F6E56" stroke-width="2.4"/>
+  <circle cx="0" cy="0" r="9.5" fill="#0E2A24"/>
+</svg>

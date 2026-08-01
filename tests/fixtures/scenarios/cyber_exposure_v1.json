@@ -1,0 +1,51 @@
+{
+  "scenario_id": "cyber_exposure_v1",
+  "description": "Internet host-scanning exposure chain: a host that presented only HTTPS on prior sweeps newly exposes an unauthenticated MongoDB (port 27017) whose data is readable, while also running an outdated OpenSSH with a known CVE and serving an expired TLS certificate. The reasoning engine correlates the scan streams (service/tls/http/database) against the host's own baseline. Proves data-agnosticism: same engine as the video/network demos, different profile and fixture only.",
+  "domain": "cyber",
+  "entity_id": "HOST-198.51.100.23",
+  "baseline_phase": "baseline",
+  "phases": {
+    "baseline": {"anchor": "yesterday", "hour": 9},
+    "incident": {"anchor": "last_night", "hour": 3},
+    "recent": {"anchor": "now"}
+  },
+  "events": [
+    {"ref": "B1", "phase": "baseline", "offset_s": 0, "source_id": "scan-sweep-01", "source_domain": "service", "event_type": "service_fingerprinted", "confidence_score": 0.99, "location": "us-east / AS14061", "source_payload": {"port": 443, "transport": "tcp", "product": "Caddy", "version": "2.7.0", "note": "only HTTPS exposed on this sweep"}},
+    {"ref": "B2", "phase": "baseline", "offset_s": 60, "source_id": "tls-probe-01", "source_domain": "tls", "event_type": "tls_observed", "confidence_score": 0.99, "location": "us-east / AS14061", "source_payload": {"port": 443, "cert_valid": true, "issuer": "Let's Encrypt", "not_after": "2026-10-01", "self_signed": false}},
+    {"ref": "B3", "phase": "baseline", "offset_s": 120, "source_id": "http-probe-01", "source_domain": "http", "event_type": "http_observed", "confidence_score": 0.98, "location": "us-east / AS14061", "source_payload": {"port": 443, "status": 200, "server": "Caddy", "title": "Acme API"}},
+    {"ref": "B4", "phase": "baseline", "offset_s": 1800, "source_id": "scan-sweep-01", "source_domain": "service", "event_type": "service_fingerprinted", "confidence_score": 0.99, "location": "us-east / AS14061", "source_payload": {"port": 443, "transport": "tcp", "product": "Caddy", "version": "2.7.0"}},
+
+    {"ref": "X1", "phase": "incident", "offset_s": 0, "source_id": "scan-sweep-02", "source_domain": "service", "event_type": "port_opened", "confidence_score": 0.97, "location": "us-east / AS14061", "source_payload": {"port": 27017, "transport": "tcp", "note": "port never observed in prior sweeps for this host"}},
+    {"ref": "X2", "phase": "incident", "offset_s": 120, "source_id": "scan-sweep-02", "source_domain": "service", "event_type": "service_fingerprinted", "confidence_score": 0.96, "location": "us-east / AS14061", "source_payload": {"port": 27017, "transport": "tcp", "product": "MongoDB", "version": "4.4.6", "max_bson_size": 16777216}},
+    {"ref": "X3", "phase": "incident", "offset_s": 240, "source_id": "db-probe-01", "source_domain": "database", "event_type": "auth_missing", "confidence_score": 0.98, "location": "us-east / AS14061", "source_payload": {"port": 27017, "product": "MongoDB", "auth_enabled": false, "note": "listDatabases succeeded without credentials"}},
+    {"ref": "X4", "phase": "incident", "offset_s": 360, "source_id": "db-probe-01", "source_domain": "database", "event_type": "data_accessible", "confidence_score": 0.98, "location": "us-east / AS14061", "source_payload": {"port": 27017, "databases": ["users", "payments", "sessions"], "docs_readable": true, "sample_field": "users.email"}},
+
+    {"ref": "X5", "phase": "incident", "offset_s": 300, "source_id": "scan-sweep-02", "source_domain": "service", "event_type": "service_fingerprinted", "confidence_score": 0.97, "location": "us-east / AS14061", "source_payload": {"port": 22, "transport": "tcp", "product": "OpenSSH", "version": "7.4"}},
+    {"ref": "X6", "phase": "incident", "offset_s": 420, "source_id": "cve-scan-01", "source_domain": "service", "event_type": "version_outdated", "confidence_score": 0.95, "location": "us-east / AS14061", "source_payload": {"port": 22, "product": "OpenSSH", "version": "7.4", "latest": "9.9", "note": "release is several years behind current"}},
+    {"ref": "X7", "phase": "incident", "offset_s": 540, "source_id": "cve-scan-01", "source_domain": "service", "event_type": "cve_matched", "confidence_score": 0.9, "location": "us-east / AS14061", "source_payload": {"port": 22, "product": "OpenSSH", "version": "7.4", "cve": "CVE-2018-15473", "severity": "medium", "summary": "username enumeration"}},
+
+    {"ref": "X8", "phase": "incident", "offset_s": 480, "source_id": "tls-probe-01", "source_domain": "tls", "event_type": "tls_observed", "confidence_score": 0.98, "location": "us-east / AS14061", "source_payload": {"port": 443, "cert_valid": false}},
+    {"ref": "X9", "phase": "incident", "offset_s": 600, "source_id": "tls-probe-01", "source_domain": "tls", "event_type": "cert_invalid", "confidence_score": 0.97, "location": "us-east / AS14061", "source_payload": {"port": 443, "reason": "expired", "not_after": "2026-01-15", "self_signed": false}},
+
+    {"ref": "R1", "phase": "recent", "offset_s": -300, "source_id": "db-probe-01", "source_domain": "database", "event_type": "data_accessible", "confidence_score": 0.98, "location": "us-east / AS14061", "source_payload": {"port": 27017, "product": "MongoDB", "docs_readable": true, "note": "still reachable without authentication"}},
+
+    {"ref": "FIX1", "phase": "recent", "offset_s": -60, "source_id": "db-probe-01", "source_domain": "database", "event_type": "auth_enabled", "confidence_score": 0.96, "location": "us-east / AS14061", "source_payload": {"port": 27017, "product": "MongoDB", "auth_enabled": true, "change_ticket": "CHG-8842", "note": "authentication now required; ingress firewall rule added for 27017"}}
+  ],
+  "pod_results": [
+    {"event_ref": "X1", "pod_type": "banner_grab", "summary": "TCP 27017 newly reachable on HOST-198.51.100.23; no port 27017 in the prior day's sweep of this host"},
+    {"event_ref": "X3", "pod_type": "db_probe", "summary": "MongoDB 4.4.6 accepted an unauthenticated listDatabases — access control is disabled on an internet-facing instance"},
+    {"event_ref": "X4", "pod_type": "db_probe", "summary": "Three databases (users, payments, sessions) enumerable without credentials; sample documents include email addresses"},
+    {"event_ref": "X7", "pod_type": "cve_scan", "summary": "OpenSSH 7.4 on port 22 matches CVE-2018-15473 (username enumeration); build is several years behind current"},
+    {"event_ref": "X9", "pod_type": "tls_probe", "summary": "TLS certificate on 443 expired 2026-01-15; browsers and clients will reject the handshake"}
+  ],
+  "findings": [
+    {"ref": "G1", "finding_type": "anomaly", "severity": "medium", "confidence_score": 0.62, "deviation_description": "new_port_exposed", "deviation_signature": "new_port_exposed", "reasoning_narrative": "Port 27017 opened on HOST-198.51.100.23 at 03:00 — a port never seen in the host's prior scan baseline, which exposed only 443.", "trigger_event_ref": "X1", "action_status": "not_applicable"},
+    {"ref": "G2", "finding_type": "anomaly", "severity": "high", "confidence_score": 0.88, "deviation_description": "unauthenticated_database", "deviation_signature": "unauthenticated_database", "reasoning_narrative": "The MongoDB instance newly exposed on 27017 answered a listDatabases with no credentials — access control is disabled on an internet-facing database.", "trigger_event_ref": "X3", "action_status": "pending_approval", "proposed_action_target": "db-probe-01"},
+    {"ref": "G3", "finding_type": "anomaly", "severity": "critical", "confidence_score": 0.97, "deviation_description": "sensitive_data_exposed", "deviation_signature": "sensitive_data_exposed", "reasoning_narrative": "Databases users, payments, and sessions are readable without authentication on HOST-198.51.100.23; sample documents contain email addresses. Sensitive data is exfiltration-ready.", "trigger_event_ref": "X4", "action_status": "pending_approval", "proposed_action_target": "db-probe-01", "occurrence_count": 2},
+    {"ref": "G4", "finding_type": "anomaly", "severity": "medium", "confidence_score": 0.7, "deviation_description": "known_cve_exposed", "deviation_signature": "known_cve_exposed", "reasoning_narrative": "OpenSSH 7.4 on port 22 matches CVE-2018-15473 (username enumeration) — an outdated build compounding the host's attack surface.", "trigger_event_ref": "X7", "action_status": "not_applicable"},
+    {"ref": "G5", "finding_type": "anomaly", "severity": "medium", "confidence_score": 0.66, "deviation_description": "invalid_certificate", "deviation_signature": "invalid_certificate", "reasoning_narrative": "The TLS certificate on 443 expired 2026-01-15; the host is serving traffic on an invalid certificate.", "trigger_event_ref": "X9", "action_status": "not_applicable"},
+    {"ref": "G6", "finding_type": "correlation", "confidence_score": 0.92, "deviation_signature": "HOST-198.51.100.23|scan-sweep-02|db-probe-01", "reasoning_narrative": "Within six minutes, a new port opened, was fingerprinted as MongoDB, answered without authentication, and exposed readable databases on HOST-198.51.100.23 — a complete exposed-database chain across the service and database scan streams.", "source_event_refs": ["X1", "X3", "X4"]}
+  ],
+  "tick_event_refs": ["X3", "X4"],
+  "revision_tick_event_refs": ["FIX1"]
+}

@@ -1,0 +1,78 @@
+name: CI
+
+# Requires two repo secrets/conditions before it can go green:
+#   1. The core commit pinned in pyproject/uv.lock must exist on GitHub
+#      (push deepsense-core-engine's branch, flip the pin to the ssh:// form,
+#      re-lock — see README "Core dependency pin").
+#   2. CORE_REPO_DEPLOY_KEY: a read-only deploy key on
+#      trove-ai-com/deepsense-core-engine, stored in this repo's Actions secrets.
+#
+# The suite is hermetic by convention: NO ANTHROPIC_API_KEY is configured, on
+# purpose. Playwright smoke stays a manual pre-demo step (needs a seeded stack).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.CORE_REPO_DEPLOY_KEY }}
+      - name: Trust github.com host key
+        run: mkdir -p ~/.ssh && ssh-keyscan github.com >> ~/.ssh/known_hosts
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Sync (frozen)
+        run: uv sync --frozen --extra dev
+      - name: src-shadowing guard
+        # A local src/ directory would silently shadow the entire installed
+        # core package with no import error. Fail loudly instead.
+        run: test ! -e src && uv run --no-sync python -c "import src.agents.base.agent"
+      - name: Ruff
+        run: uv run --no-sync ruff check cyber_exposure/ tests/ scripts/
+      - name: Unit + contract + eval (hermetic, no ANTHROPIC_API_KEY)
+        run: uv run --no-sync pytest tests/unit tests/contract tests/eval -q
+
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.CORE_REPO_DEPLOY_KEY }}
+      - name: Trust github.com host key
+        run: mkdir -p ~/.ssh && ssh-keyscan github.com >> ~/.ssh/known_hosts
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Sync (frozen)
+        run: uv sync --frozen --extra dev
+      - name: Integration tests (Valkey testcontainer)
+        run: uv run --no-sync pytest tests/integration -q --timeout=120
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install (frozen)
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build
+        run: npm run build
+      - name: Contrast gate (WCAG — incl. cyber badges/meters)
+        run: npm run check:contrast

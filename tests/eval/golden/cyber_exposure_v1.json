@@ -1,0 +1,104 @@
+{
+  "scenario_fixture": "tests/fixtures/scenarios/cyber_exposure_v1.json",
+  "profile": "cyber",
+  "cases": [
+    {
+      "id": "c1-exposure-question",
+      "question": "How exposed is HOST-198.51.100.23?",
+      "mode": "scripted",
+      "scripted": {
+        "answer": "Highly exposed: HOST-198.51.100.23 newly opened port 27017 running an unauthenticated MongoDB whose users, payments, and sessions databases are readable, alongside an outdated OpenSSH with a known CVE and an expired TLS certificate.",
+        "confidence": 0.9,
+        "evidence_refs": ["finding:G3", "finding:G6", "event:X4"],
+        "inject_hallucinated": true,
+        "hypotheses": [
+          {
+            "label": "genuine-exposure",
+            "statement": "A real misconfiguration exposed sensitive services to the internet.",
+            "support_refs": ["finding:G3", "event:X4"],
+            "score": 0.9,
+            "selected": true,
+            "inject_hallucinated_support": true
+          },
+          {
+            "label": "sanctioned-service",
+            "statement": "A deliberately public staging or CDN endpoint explains the exposure.",
+            "contradicting_refs": ["finding:G2"],
+            "score": 0.15
+          },
+          {
+            "label": "scanner-artifact",
+            "statement": "Banner-fingerprint false positives produced the events.",
+            "contradicting_refs": ["finding:G3"],
+            "score": 0.1
+          }
+        ],
+        "assessment_changers": [
+          "A change ticket approving the 27017 exposure",
+          "The MongoDB requiring authentication on the next re-scan"
+        ]
+      },
+      "expect": {
+        "required_evidence_refs": ["finding:G3"],
+        "confidence_min": 0.6,
+        "confidence_max": 0.72,
+        "must_mention": ["27017"],
+        "degraded": false,
+        "plan": "SIMPLE",
+        "extraction_method": "pattern",
+        "timeline_streams": ["service", "database"],
+        "motifs": ["exposed-db-chain"],
+        "hypotheses_count": 3,
+        "hypotheses_selected": "genuine-exposure"
+      }
+    },
+    {
+      "id": "c2-llm-disabled-floor",
+      "question": "What is happening with HOST-198.51.100.23?",
+      "mode": "llm_disabled",
+      "expect": {
+        "required_evidence_refs": ["finding:G3"],
+        "confidence_min": 0.55,
+        "confidence_max": 0.62,
+        "must_mention": ["readable without authentication"],
+        "degraded": true,
+        "plan": "FALLBACK"
+      }
+    },
+    {
+      "id": "c3-belief-revision-fix",
+      "question": "Given the remediation, has the exposure assessment for HOST-198.51.100.23 changed?",
+      "entity_id": "HOST-198.51.100.23",
+      "mode": "scripted",
+      "prior_conclusions": [
+        {
+          "ref": "C1",
+          "conclusion_id": "prior-c1",
+          "answer": "Critical exposure: an unauthenticated MongoDB on 27017 is readable on HOST-198.51.100.23.",
+          "origin": "interactive",
+          "created_at": "2026-07-18T03:10:00+00:00",
+          "confidence_score": 0.9,
+          "entity_identifiers": ["HOST-198.51.100.23"],
+          "severity_label": "critical"
+        }
+      ],
+      "scripted": {
+        "answer": "Reassessed: authentication was re-enabled on 27017 (change ticket CHG-8842) and the port firewalled, so the earlier critical exposure on HOST-198.51.100.23 is now remediated.",
+        "confidence": 0.8,
+        "evidence_refs": ["finding:G3", "event:FIX1", "conclusion:C1"],
+        "revises_refs": ["conclusion:C1"]
+      },
+      "expect": {
+        "required_evidence_refs": ["event:FIX1"],
+        "confidence_min": 0.72,
+        "confidence_max": 0.85,
+        "must_mention": ["CHG-8842"],
+        "degraded": false,
+        "plan": "SIMPLE",
+        "extraction_method": "explicit",
+        "built_on_refs": ["conclusion:C1"],
+        "revises_refs": ["conclusion:C1"]
+      }
+    }
+  ]
+}
