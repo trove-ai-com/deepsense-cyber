@@ -1,4 +1,5 @@
 <!-- SPECKIT START -->
+Active feature plan: [specs/001-apk-source-reasoning/plan.md](specs/001-apk-source-reasoning/plan.md)
 <!-- SPECKIT END -->
 ### CodeGraph — not yet indexed in this repo
 
